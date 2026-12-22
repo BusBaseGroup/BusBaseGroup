@@ -227,6 +227,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #26a
 <section><div id=map></div><div id=info aria-live=polite>Checking Bus Times…</div><div class=tools><button onclick="collapse()" title="Hide panel" aria-label="Hide panel">⤢</button><button onclick="chart?.zoomIn()" aria-label="Zoom in">+</button><button onclick="chart?.zoomOut()" aria-label="Zoom out">−</button><button onclick="reset()" title="Show network"><i data-i=map></i></button><button onclick="locate()" title="My location"><i data-i=loc></i></button><button onclick="this.closest('section').classList.toggle('light')" title="Light or dark map">◐</button><button onclick="refresh()" title="Refresh">↻</button></div><div id=mapActions><button onclick="panel(buses)"><i data-i=bus></i>Live buses</button><button onclick="panel(home)">Routes</button><button onclick="panel(fav)">Saved</button></div><div id=detail hidden></div></section></main>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script>
 
+let timetableForDay=()=>null
 const trackerFetch=(()=>{
 function saved(options={}){
 const key='lynx.personal.v1',items=new Map(JSON.parse(localStorage.getItem(key)||'[]'))
@@ -331,9 +332,12 @@ function gpsPoints(encoded=''){
  }
  return points
 }
+function detailData(id){
+ return remember('detail'+id,60000,()=>api(apiRoot+'vehiclejourneys/'+id+'/details/'))
+}
 async function journeyDetails(slug,id){
  try{
-  const j=await api(apiRoot+'vehiclejourneys/'+id+'/details/').catch(()=>api(apiRoot+'vehiclejourneys/'+id+'/details.json'))
+  const j=await detailData(id)
   if((j.vehicle?.slug||j.vehicle?.url?.split('/').filter(Boolean).pop())!==slug||String(j.id)!==id)return new Response('Journey mismatch',{status:404})
   let trip=j.trip||{},stops=(trip.times||[]).map(t=>({
     code:t.stop?.atco_code,name:t.stop?.name,point:t.stop?.location?.slice().reverse(),
@@ -391,8 +395,16 @@ return new Response('Unavailable',{status:503})
 }
 return new Response('Missing',{status:404})}
 const apiRoot='https://bustimes.org/api/', memory=new Map(), ids=new Map()
+let blockedUntil=0
+try{blockedUntil=Number(sessionStorage.getItem('lynx.retry'))||0}catch{}
 async function api(url){
+ if(Date.now()<blockedUntil)throw Error('BusTimes busy')
  const response=await fetch(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)})
+ if(response.status===429){
+ const delay=response.headers.get('Retry-After')
+ blockedUntil=Math.max(Date.now()+120000,Number(delay)?Date.now()+Number(delay)*1000:Date.parse(delay)||0)
+ try{sessionStorage.setItem('lynx.retry',blockedUntil)}catch{}
+ }
  if(!response.ok)throw Error('BusTimes '+response.status)
  return response.json()
 }
@@ -400,6 +412,7 @@ async function pages(resource,params){
  let url=apiRoot+resource+'/?'+new URLSearchParams(params),items=[]
  for(let i=0;url&&i<16;i++){
   if(!url.startsWith(apiRoot+resource+'/?'))throw Error('Unexpected page')
+  if(i)await new Promise(done=>setTimeout(done,1200))
   const payload=await api(url)
   items.push(...(Array.isArray(payload)?payload:payload.results))
   url=payload.next?new URL(payload.next,url).href:null
@@ -426,37 +439,65 @@ function fleetApi(){
   }).sort((a,b)=>a.fleet.localeCompare(b.fleet,'en',{numeric:true}))
  })
 }
-function schedule(date){
- return remember('schedule'+date,300000,async()=>{
- const trips=await pages('trips',{operator:'LYNX',date})
+const plans=new Map()
+function cachedPlan(date){
+ if(!plans.has(date))try{
+ const p=JSON.parse(localStorage.getItem('lynx.timetable'))
+ if(p?.date===date&&Date.now()-p.checked<21600000)plans.set(date,new Map(p.rows))
+ }catch{}
+ return plans.get(date)
+}
+timetableForDay=cachedPlan
+function schedule(date,block){
+ const cached=cachedPlan(date)
+ if(cached)return cached
+ return remember('schedule'+date+(block||''),21600000,async()=>{
+ const trips=await pages('trips',{operator:'LYNX',date,...(block?{block}:{})})
  const index=new Map()
  for(const t of trips){
  if(t.operator?.noc!=='LYNX'||!/^\d+$/.test(t.id))continue
  index.set(String(t.id),{trip:String(t.id),block:String(t.block??'').trim(),time:String(t.start||'').slice(0,5),line:t.service?.line_name||'',dest:t.headsign||'',code:t.ticket_machine_code||''})
  }
  if(!index.size)throw Error('No scheduled trips')
+ if(!block){
+ plans.set(date,index)
+ try{localStorage.setItem('lynx.timetable',JSON.stringify({date,checked:Date.now(),rows:[...index]}))}catch{}
+ }
  return index
  })
 }
 async function lookup(path){
  const [,mode,date,key]=path.split('/')
  if(mode==='fleet')return fleetApi()
+ if(mode==='allocation'){
+  const j=await remember('alloc'+date+key,120000,async()=>(await pages('vehiclejourneys',{trip:key,date})).find(x=>x.date===date&&String(x.trip_id)===key&&isLynx(x.vehicle)&&/^\d+$/.test(x.id)))
+  return j?{slug:j.vehicle.slug,journey:String(j.id),vehicle:[j.vehicle.fleet_code,j.vehicle.formatted_reg||j.vehicle.reg].filter(Boolean).join(' - ')||j.vehicle.slug}:{}
+ }
  if(mode==='history'){
   if(!ids.has(key)){
    const v=(await pages('vehicles',{slug:key})).find(v=>v.slug===key)
    if(!v)throw Error('Unknown vehicle')
    ids.set(key,v.id)
   }
-  const [legs,plan]=await Promise.all([pages('vehiclejourneys',{vehicle:ids.get(key),date}),schedule(date).catch(()=>new Map())])
+  const legs=await pages('vehiclejourneys',{vehicle:ids.get(key),date}),plan=cachedPlan(date)||new Map()
   const rows=legs.filter(j=>j.vehicle?.slug===key&&j.date===date&&/^\d+$/.test(j.id)).map(j=>{
    const trip=String(j.trip_id||''),t=plan.get(trip)
    const observed=new Date(j.datetime)
    return {...t,trip,journey:String(j.id),time:t?.time||(Number.isFinite(+observed)?observed.toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'}):'—'),line:j.route_name||t?.line||'',dest:j.destination||t?.dest||'',block:t?.block||String(j.block??''),code:t?.code||''}
   }).sort((a,b)=>a.time.localeCompare(b.time))
+  if(rows.length&&!rows[0].block&&rows[0].journey){
+   try{
+    const details=await detailData(rows[0].journey)
+    if(details.vehicle?.slug===key&&details.trip){
+     rows[0].block=String(details.trip.block??'')
+     rows[0].code=details.trip.ticket_machine_code||''
+    }
+   }catch{}
+  }
   const dates=Array.from({length:15},(_,i)=>new Date(Date.parse(date+'T12:00Z')-86400000*(i-7)).toISOString().slice(0,10)).filter(d=>d<=londonDate())
   return {rows,dates}
  }
- const trips=[...(await schedule(date)).values()].filter(t=>/^[\w-]{1,70}$/.test(t.block)).sort((a,b)=>a.time.localeCompare(b.time))
+ const trips=[...(await schedule(date,key)).values()].filter(t=>/^[\w-]{1,70}$/.test(t.block)).sort((a,b)=>a.time.localeCompare(b.time))
  if(!trips.length)throw Error('Blocks unavailable')
  if(mode==='blocks'){
   const grouped=new Map()
@@ -469,23 +510,20 @@ async function lookup(path){
  }
  const legs=trips.filter(t=>t.block===key)
  if(!legs.length)throw Error('Block not listed')
- const output=[]
- for(let i=0;i<legs.length;i+=3){
-  output.push(...await Promise.all(legs.slice(i,i+3).map(async t=>{
-   if(date>londonDate())return t
-   try{
-    const j=await remember('allocation'+date+t.trip,90000,async()=>(await pages('vehiclejourneys',{trip:t.trip,date})).find(j=>isLynx(j.vehicle)&&j.date===date&&String(j.trip_id)===t.trip))
-    if(j)return {...t,slug:j.vehicle.slug,journey:String(j.id),vehicle:[j.vehicle.fleet_code,j.vehicle.formatted_reg||j.vehicle.reg].filter(Boolean).join(' - ')||j.vehicle.slug}
-   }catch{}
-   return t
-  })))
- }
+ const hints=blockHints(date)
+ const output=legs.map(t=>{
+  const known=hints.find(h=>String(h.trip)===t.trip)
+  return known?{...t,slug:known.slug,vehicle:known.vehicle,journey:known.journey}:t
+ })
  return output
 }
 return async (path,options)=>{
  if(path==='/shared')return saved(options)
- if(/^\/(fleet|history|blocks|block)(\/|$)/.test(path)){
-  try{return Response.json(await lookup(path))}catch{}
+ if(Date.now()<blockedUntil&&path==='/positions')return new Response('Rate limited',{status:429})
+ if(/^\/(fleet|history|blocks|block|allocation)(\/|$)/.test(path)){
+  try{return Response.json(await lookup(path))}catch{
+   if(Date.now()<blockedUntil)return new Response('Rate limited',{status:429})
+  }
  }
  return serve(options,{},path)
 }
@@ -718,11 +756,12 @@ results.scrollTop=0;records=[];err='Loading…';showRecords()
 let suffix=type==='history'?'/'+historyBus.slug:type==='block'?'/'+encodeURIComponent(num):''
 try{
 let res=await trackerFetch('/'+type+'/'+recordDate+suffix,{signal:AbortSignal.timeout(16000)})
+if(res.status===429)throw Error('busy')
 if(!res.ok)throw Error()
 let data=await res.json()
 if(serial!==rev)return
 records=data;err=''
-}catch{if(serial!==rev)return;err='Bus Times records unavailable. Retry or open Bus Times.'}
+}catch(e){if(serial!==rev)return;err=e.message==='busy'?'BusTimes is temporarily limiting requests. Try again later.':'Bus Times records unavailable. Retry or open Bus Times.'}
 showRecords()
 }
 function blockHints(date){
@@ -737,6 +776,18 @@ function blockHints(date){
   hints.push({...r,block:String(r.block),time:'Live',observed:true,journey:r.journey?String(r.journey):'',trip:r.trip?String(r.trip):''})
  }
  return hints.filter(t=>/^[\w-]{1,70}$/.test(t.block))
+}
+async function findAllocation(button){
+ const date=recordDate,trip=button.dataset.trip
+ button.disabled=true;button.textContent='Checking…'
+ try{
+  const v=await get6('/allocation/'+date+'/'+trip)
+  if(!button.isConnected)return
+  if(!v.slug){button.textContent='Not reported';return}
+  const item=records.find(t=>String(t.trip)===trip)
+  if(item)Object.assign(item,v)
+  showRecords()
+ }catch{button.disabled=false;button.textContent='Retry vehicle'}
 }
 function blockTools(all){
  return '<div class=boxy><form id=blockLookup onsubmit="event.preventDefault();loadRecords(\'block\',this.elements.number.value.trim())"><input required aria-label="Block number" placeholder="Block number" name=number maxlength=70 pattern="[a-zA-Z0-9_\\-]+" style="width:55%;padding:10px;font-size:16px"><button class=go>Open</button></form>'+(err&&err!=='Loading…'?'<small>Only saved trips and available tracker records are shown.</small><button onclick="loadRecords(view,activeBlock)">Retry</button>':'')+'</div>'
@@ -765,6 +816,7 @@ if(!h)list.push(...manual.filter(t=>t.block===activeBlock))
 list.sort((a,b)=>a.time.localeCompare(b.time))
 results.innerHTML=top+list.map(t=>{
 let vehicleLink=/^lynx-[a-z0-9-]+$/.test(t.slug||'')?'<a class=link href="#vehicle/'+t.slug+'/'+recordDate+(t.journey&&/^\d+$/.test(t.journey)?'/'+t.journey:'')+'">'+esc(t.vehicle||'History')+'</a>':''
+if(!vehicleLink&&/^\d+$/.test(t.trip)&&recordDate<=londonDate())vehicleLink='<button class=link data-trip="'+t.trip+'" onclick="findAllocation(this)">Find vehicle</button>'
 let live=rows.find(r=>r.date===recordDate&&(t.journey&&String(r.journey)===t.journey||t.trip&&String(r.trip)===t.trip))
 let href=t.journey?'https://bustimes.org/map#journey='+t.journey:t.trip?'https://bustimes.org/trips/'+t.trip:''
 return '<div class=row><b>'+esc(t.time)+'</b><span class=route>'+esc(t.line+' → '+t.dest)+'<small>'+esc([t.code?'Trip '+t.code:'',vehicleLink?'':t.vehicle,t.observed?'Observed':'',t.uid?'Manual':''].filter(Boolean).join(' · '))+'</small>'+vehicleLink+'</span>'+(h&&/^[\w-]+$/.test(t.block||'')?'<button class=link onclick="loadRecords(\'block\',\''+t.block+'\')">Block '+esc(t.block)+'</button>':'')+(live?'<button class=tag onclick="focusBus('+rows.indexOf(live)+')">Live →</button>':href?'<a href="'+href+'" target=_blank>'+(t.journey?'Map':'Trip')+' ↗</a>':'')+(t.uid&&canEdit?'<button class=link onclick="addEntry('+t.uid+')">Edit</button>':'')+'</div>'
@@ -1039,10 +1091,15 @@ function fleetRows6(){
 async function saveFleet6(i){await storeVehicle(i);if(byId('fleetGrid'))fleetRows6()}
 const niceDate=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})
 function day6(){
+ const plan=timetableForDay(historyDay)
+ if(plan)for(const t of historyRows){
+ const leg=plan.get(String(t.trip))
+ if(leg){t.block=leg.block;t.code=leg.code}
+ }
  let d=historyDay,dates=[...new Set([d,...historyDates])].sort().reverse(),at=dates.indexOf(d),live=rows.find(v=>v.slug===unit6.slug&&v.date===d)
  const lines=[...new Set(historyRows.map(t=>t.line))],blocks=[...new Set(historyRows.map(t=>t.block).filter(Boolean))]
  archive.innerHTML=top6('fleetPage()','Lynx Fleet list')+title6(unit6)+'<div class=bar6><div><button class=btn6 id=prevDay '+(!dates[at+1]?'disabled':'')+'>‹ Earlier</button><input type=date value="'+d+'" aria-label="Choose date" onchange="if(this.value)vehiclePage(unit6,this.value)"><select id=date6 aria-label="Service date">'+dates.map(x=>'<option value="'+x+'" '+(x===d?'selected':'')+'>'+niceDate(x)+'</option>').join('')+'</select><button class=btn6 id=nextDay '+(!at?'disabled':'')+'>Later ›</button></div><div>'+(live?'<button class="btn6 bright6" onclick="live6()">Track route '+esc(live.line)+'</button>':'')+'<a class=btn6 href="https://bustimes.org/vehicles/'+unit6.slug+'?date='+d+'" target=_blank>Bus Times ↗</a></div></div>'+
- '<div class=status6><b>'+historyRows.length+' journeys</b><span>Routes '+esc(lines.join(', ')||'—')+'</span><span>Blocks '+esc(blocks.join(', ')||'—')+'</span></div><div class=panel6><div class="bar6 cap6"><h2>Journey history</h2><small>UK local time</small></div><div class="ride6 labels6"><span>Start</span><span>Route</span><span>Destination</span><span>Trip</span><span>Block</span><span></span></div>'+
+ '<div class=status6><b>'+historyRows.length+(historyRows.length===1?' journey':' journeys')+'</b><span>Routes '+esc(lines.join(', ')||'—')+'</span><span>Blocks '+esc(blocks.join(', ')||'—')+'</span></div><div class=panel6><div class="bar6 cap6"><h2>Journey history</h2><small>UK local time</small></div><div class="ride6 labels6"><span>Start</span><span>Route</span><span>Destination</span><span>Trip</span><span>Block</span><span></span></div>'+
  (historyRows.map((t,i)=>'<div class=ride6 data-leg="'+i+'"><button class=name6 onclick="leg6('+i+')">'+esc(t.time)+'</button><button class=service6 onclick="leg6('+i+')">'+esc(t.line)+'</button><button class=name6 onclick="leg6('+i+')">'+esc(t.dest||'Journey details')+(live&&String(live.journey)===t.journey?' <span class=good6>● Live</span>':'')+'<small class=compact6><br>Trip '+esc(t.code||'—')+' · Block '+esc(t.block||'—')+'</small></button><span>'+esc(t.code||'—')+'</span><span>'+(t.block?'<button onclick="block6('+i+')">'+esc(t.block)+'</button>':'—')+'</span><button onclick="leg6('+i+')"><span class=wide6>Timings </span>›</button></div>').join('')||'<div class=empty6>No journeys recorded for this date. Choose an earlier service day.</div>')+'</div>'
  byId('date6').onchange=e=>vehiclePage(unit6,e.target.value)
  byId('prevDay').onclick=()=>vehiclePage(unit6,dates[at+1])
@@ -1076,6 +1133,7 @@ async function detail6(id,rev){
  const src=id.startsWith('trip-')?'<a target=_blank href="https://bustimes.org/trips/'+id.slice(5)+'">Timetable ↗</a>':'<a target=_blank href="https://bustimes.org/map#journey='+id+'">Bus Times map ↗</a>'
  if(!j){archive.innerHTML=top+'<div class="panel6 empty6">No stop records available. '+src+'</div>';return}
  if(j.block&&index>=0&&!row.block)row.block=String(j.block)
+ if(j.code&&index>=0)row.code=j.code
  const {stops,points}=j,reported=stops.filter(t=>t.actual),block=j.block||row.block
  archive.innerHTML=top+'<div class=bar6><div><span class=service6>'+esc(j.line||row.line||'—')+'</span><h2>'+esc(j.dest||row.dest||'Journey details')+'</h2></div><div><button class=btn6 '+(index<=0?'disabled':'')+' onclick="leg6('+(index-1)+')">‹ Previous</button><button class=btn6 '+(index<0||index>=historyRows.length-1?'disabled':'')+' onclick="leg6('+(index+1)+')">Next journey ›</button></div></div>'+
  '<div class=status6><b>'+niceDate(historyDay)+' · '+esc(row.time||clock6(stops[0]?.planned))+'</b><span>Trip '+esc(row.code||j.code||'—')+'</span>'+(block&&row.block?'<button onclick="block6('+index+')">Block '+esc(block)+' ↗</button>':'')+'<span>'+reported.length+' of '+stops.length+' stops timed</span>'+(j.live?'<button class=good6 onclick="live6()">Live · Track bus</button>':'')+'</div>'+
