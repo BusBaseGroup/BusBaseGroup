@@ -204,7 +204,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #26a
 @media(max-width:760px){#ukPick{font-size:13px}#mapActions button{padding:10px 8px;font-size:12px}}
 #map .vehicle{background:transparent}
 .paintedBus{display:block;border-radius:3px;height:100%;line-height:22px}
-.busDots{position:absolute;pointer-events:none;z-index:410}
+.busDots{transform-origin:0 0;position:absolute;pointer-events:none;z-index:410}
 #archive .photoLink{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:#303441;border:1px solid #565d71;padding:8px 10px;border-radius:9px;font-size:13px;font-weight:700;text-decoration:none;color:white}
 #archive .photoLink:before{content:'';width:7px;height:7px;background:#4b9cff;border-radius:50%;box-shadow:8px 0 #ff429a;margin-right:9px}
 #archive .photoLink:hover{background:#494e63}
@@ -300,14 +300,25 @@ function flickrLink(v){
 const lowPower=typeof matchMedia==='function'&&matchMedia('(pointer: coarse), (max-width: 850px)').matches
 const inkCache=new Map()
 let runningFeed=null
+let dotFrame=null,dotZooming=false
+function transformDots(event){
+ if(!dotFrame||!busCanvas||busCanvas.hidden)return
+ const z=event.zoom??chart.getZoom(),center=event.center||chart.getCenter()
+ const scale=chart.getZoomScale(z,dotFrame.zoom)
+ const offset=chart.containerPointToLayerPoint(chart.getSize().divideBy(2))
+  .add(dotFrame.origin.multiplyBy(scale)).subtract(chart.project(center,z))
+ L.DomUtil.setTransform(busCanvas,offset,scale)
+}
 function drawDots(list){
  const size=chart.getSize(),z=chart.getZoom(),dpr=Math.min(window.devicePixelRatio||1,lowPower?1.5:2)
  if(!busCanvas){
-  busCanvas=L.DomUtil.create('canvas','leaflet-zoom-hide busDots',chart.getPane('overlayPane'))
+  busCanvas=L.DomUtil.create('canvas','leaflet-zoom-animated busDots',chart.getPane('overlayPane'))
   busCanvas.setAttribute('aria-hidden','true')
  }
  busCanvas.hidden=false
- L.DomUtil.setPosition(busCanvas,chart.containerPointToLayerPoint([0,0]))
+ const topLeft=chart.containerPointToLayerPoint([0,0])
+ dotFrame={zoom:z,origin:chart.getPixelOrigin().add(topLeft)}
+ L.DomUtil.setPosition(busCanvas,topLeft)
  const w=Math.round(size.x*dpr),h=Math.round(size.y*dpr)
  if(busCanvas.width!==w||busCanvas.height!==h){busCanvas.width=w;busCanvas.height=h}
  busCanvas.style.width=size.x+'px';busCanvas.style.height=size.y+'px'
@@ -317,7 +328,7 @@ function drawDots(list){
  const occupied=new Set(),labels=[],cols=Math.ceil(size.x/12)+10
  ctx.strokeStyle='rgba(20,27,44,.82)';ctx.lineWidth=radius<3?0.7:1.3
  for(const r of list){
-  const {x,y}=chart.latLngToContainerPoint(r.point)
+  const {x,y}=chart.project(r.point,z).subtract(dotFrame.origin)
   if(x<-10||y<-10||x>size.x+10||y>size.y+10)continue
   r.marker=null
   const d={r,x,y}
@@ -350,7 +361,7 @@ function drawDots(list){
  }
 }
 function clickDot(event){
- if(!visibleDots.length)return
+ if(dotZooming||!visibleDots.length)return
  const {x,y}=event.containerPoint
  let near=null,dist=144,count=0
  for(const d of visibleDots){
@@ -864,7 +875,10 @@ if(window.L){
 chart=L.map('map',{zoomControl:false,zoomSnap:.25,minZoom:4})
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{updateWhenIdle:true,keepBuffer:1,attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(chart)
 markers=L.layerGroup().addTo(chart)
-chart.on('moveend resize',redrawBuses).on('click',clickDot)
+chart.on('zoomstart',()=>{dotZooming=true})
+ .on('zoom zoomanim',transformDots)
+ .on('zoomend',()=>{dotZooming=false;redrawBuses()})
+ .on('moveend resize',redrawBuses).on('click',clickDot)
 }
 function network(){if(!localLynx){if(!ukLoaded||!nationwide)ukOverview();if(nationwide)ukMove();return}chart?.fitBounds([[52.58,.11],[52.99,.97]],{paddingTopLeft:[24,70],paddingBottomRight:[46,70]})}
 function locate(){stopAuto();navigator.geolocation?.getCurrentPosition(({coords:c})=>{if(!chart)return;me?.remove();me=L.circleMarker([c.latitude,c.longitude]).addTo(chart);chart.setView(me.getLatLng(),14)},()=>alert('Location unavailable. Please allow location access.'))}
@@ -1063,7 +1077,7 @@ function draw(){
 let list=routeRows(selected)
 info.className=list.length?'ok':''
 info.innerHTML=(!chart?'Map unavailable':list.length?list.length+' '+esc(opName())+' bus'+(list.length===1?'':'es'):rows.length?'No buses on this route':state)+'<small>'+(busy?'Updating…':lastUpdate?'Checked '+stamp(lastUpdate)+' · Bus Times':'Bus Times')+'</small>'
-if(!chart||!chart.getZoom()||main.hidden)return
+if(!chart||!chart.getZoom()||main.hidden||dotZooming)return
 markers.clearLayers()
 visibleDots=[]
 if(busCanvas)busCanvas.hidden=true
