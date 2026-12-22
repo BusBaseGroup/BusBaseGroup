@@ -3,6 +3,13 @@
 <style>
 *{box-sizing:border-box}body{margin:0;font:15px Arial,sans-serif;color:#19243a}header,nav,.row,.tools,.brand,.tabs,footer,section{display:flex;align-items:center}header{background:#141e32;color:white;height:68px;padding:0 26px;gap:24px}.brand{font-weight:900;font-size:24px;letter-spacing:-1px;gap:10px}.brand svg{background:#f33648;padding:6px;width:36px;height:36px;border-radius:11px}svg{width:20px;height:20px;vertical-align:middle}nav{gap:24px;margin-left:auto}button,a{background:none;color:inherit;text-decoration:none;border:none;font:600 14px Arial;cursor:pointer;padding:0}button:hover,a:hover{color:#ed3547}main{display:grid;grid-template-columns:395px 1fr;height:calc(100dvh - 68px)}aside{display:flex;flex-direction:column;min-height:0;box-shadow:4px 0 16px #15263418;z-index:2}article{padding:24px 22px 0}h1{margin:0 0 18px;font-size:28px;letter-spacing:-1px}label{display:flex;align-items:center;gap:9px;background:#f5f7fa;border:1px solid #dce1e9;border-radius:10px;padding:12px;color:#647186}input{border:none;background:none;font-size:16px;min-width:0;flex:1;outline:none}label:focus-within{border-color:#e52e46}.tabs{gap:22px;margin-top:7px}.tabs button{color:#677287;padding:14px 0;border-bottom:3px solid transparent}.tabs .on{border-color:#e92340;color:#cd1632}#results{overflow:auto;flex:1;border-top:1px solid #e6eaf0}.row{gap:12px;padding:18px 20px;border-bottom:1px solid #e8ecf2}.row:hover{background:#f7f9fb}.chosen{background:#fff1f2!important;box-shadow:inset 4px 0 #e2223d}.route{flex:1;text-align:left;font-size:15px;line-height:1.35}.badge{min-width:49px;text-align:center;padding:9px 4px;border-radius:9px;color:white!important;font-weight:bold;font-size:18px}small{display:block;color:#637185;font:13px/1.45 Arial;margin-top:4px}.star{font-size:23px;color:#8693a4}.gold{color:#df263d}footer{justify-content:space-between;padding:15px 20px;font-size:12px;color:#536279;border-top:1px solid #dde4ed}footer a{font-size:13px;color:#bd1830}section{position:relative;isolation:isolate;background:#e3edf2}#map{position:absolute;inset:0;z-index:0}.tools,#info,#detail{position:absolute;z-index:1;box-shadow:0 3px 15px #1233;background:white;border-radius:12px}.tools{right:16px;top:16px;flex-direction:column}.tools button{width:43px;height:44px;font-size:22px}.tools button+button{border-top:1px solid #eee}#info{left:16px;top:16px;padding:13px 16px;max-width:calc(100% - 90px);font-weight:bold}#info:before{content:'';display:inline-block;border-radius:50%;height:9px;width:9px;background:#e89d21;margin-right:8px}#info.ok:before{background:#0aaf73}#detail{bottom:30px;left:16px;padding:15px 18px;max-width:90%}#detail button{margin-left:18px}#detail a{color:#c7132f}.town{white-space:nowrap;background:#fff;border:1px solid #bccada;box-shadow:0 2px 4px #1232;padding:4px 7px;border-radius:6px;font-weight:bold;display:inline-block}.pin{background:#dc2039;color:white;border:2px solid white;box-shadow:0 3px 7px #1236;border-radius:9px;text-align:center;font:bold 15px/29px Arial}
 @media(max-width:760px){header{height:54px;padding:0 13px}.brand{font-size:20px}nav{gap:14px}nav a{font-size:12px}header span{display:none}main{height:calc(100dvh - 54px);grid-template-columns:100%;grid-template-rows:46% 54%}section{grid-row:1}article{padding:12px 16px 0}h1{display:none}.tabs{margin:0}.row{padding:12px 16px}footer{padding:10px 15px}#info{font-size:13px;top:10px;left:10px;padding:10px}.tools{right:10px;top:10px}.tools button{height:36px;width:36px}#detail{bottom:19px;padding:10px;font-size:13px}}
+#archive #recentFleet{margin:10px 0 20px}
+#archive .recentHead{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-bottom:8px}
+#archive .recentHead h2{font-size:17px}
+#archive .recentHead button{margin-left:auto;padding:8px}
+#archive .recentRail{display:flex;overflow-x:auto;gap:10px;padding:3px 2px 9px;scroll-snap-type:x proximity}
+#archive .recentRail a{flex:none;scroll-snap-align:start;background:#252833;border:1px solid var(--line);border-radius:12px;padding:13px 16px;min-width:164px;text-decoration:none}
+#archive .recentRail a:hover,#archive .recentRail a:focus-visible{border-color:#cbbdfa}
 </style>
 <style>
 [hidden]{display:none!important}body{background:#f5f7f9;color:#112f3b}header{background:#fff;color:#122f3b;padding:0 max(4%,(100% - 1150px)/2);height:74px;border-bottom:1px solid #dde5eb}nav{gap:26px}nav button{display:flex;align-items:center;gap:8px}.brand{letter-spacing:-1px;font-size:25px}.brand svg,.primary{background:#d91f3b}.primary{color:white!important;padding:13px 18px;border-radius:10px}#landing{max-width:1150px;margin:28px auto;width:92%}.hero{background:#d8f2f1;border-radius:24px;position:relative;isolation:isolate;overflow:hidden;padding:50px 4.5%}.hero>svg{position:absolute;right:0;bottom:0;width:54%;height:auto;z-index:-1}.hero h1{display:block;font-size:clamp(36px,4vw,58px);letter-spacing:-2.5px;margin:12px 0 24px}.hero b{color:#116568;letter-spacing:2px;font-size:12px}.hero label{background:white;max-width:min(51%,530px);padding:7px 7px 7px 18px;border:none;box-shadow:0 5px 20px #10305614;border-radius:14px}.actions{display:flex;gap:22px;margin-top:22px}.actions svg{margin-right:4px}.columns{display:grid;grid-template-columns:1.18fr 1fr;gap:30px}h2{letter-spacing:-.7px;font-size:23px;margin:28px 0 13px;display:flex;align-items:center;justify-content:space-between}h2 button,.link{color:#006d70}.box{background:white;border:1px solid #dfe7eb;border-radius:16px;overflow:hidden}.box .row:last-child{border:0}.box .row{padding:16px 19px}.card{background:#123c48;color:white;padding:22px;border-radius:16px;margin-top:18px;display:flex;align-items:center;gap:16px;text-align:left;width:100%;font-size:19px}.card svg{width:37px;height:37px;color:#89e7d9}.card small{color:#cde3e6}.card strong{margin-left:auto}.note{padding:22px;line-height:1.5}.row .screenBtn{background:#e3f5f1;color:#07585b;padding:10px;border-radius:9px}.liveDot{background:#0da67d;display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.box footer{background:#fff}.foot{padding:26px 0;color:#687b86;font-size:13px}.foot a{margin-right:18px}main{height:calc(100dvh - 74px);background:white}dialog{border:0;border-radius:20px;width:min(540px,96%);padding:22px;color:inherit}dialog h2{margin:0 0 16px}dialog::backdrop{background:#09212cb0}#display{position:fixed;inset:0;z-index:999;background:white;overflow:auto;display:flex;flex-direction:column;color:#101e29}#display>div{padding:2.5vh 5vw}.dhead,.dbottom{background:#102f3b;color:white;display:flex;align-items:center;gap:16px;font-size:clamp(20px,3vw,52px);font-weight:bold}.dhead button,.dbottom button{color:white;border:1px solid #ffffff60;padding:10px;border-radius:9px}.dhead b{background:#d91f3b;padding:7px 16px;border-radius:10px}.dhead span{flex:1}.dbottom{margin-top:auto;font-size:clamp(14px,1.6vw,27px)}.dbottom div{flex:1}.dbottom time{font-size:1.5em}#board h3{color:#087269;font-size:clamp(23px,3.3vw,55px);margin:1vh 0}#board h1{display:block;font-size:clamp(38px,min(7.2vw,10vh),130px);letter-spacing:-.04em;line-height:1.05;margin:2vh 0 4vh}#board p{display:flex;gap:16px;align-items:center;border-top:1px solid #ddd;padding:1.8vh 0;margin:0;font-size:clamp(20px,2.7vw,58px)}#board p:before{content:'';border-radius:50%;border:4px solid teal;width:12px;height:12px;flex:none}#board time{margin-left:auto;color:#536279}.dbottom small{color:#cce2e7}#display:fullscreen{height:100%}
@@ -1047,6 +1054,46 @@ async function updateFleet(force=false){
  if(!landing.hidden)searchFront()
 }
 
+
+const recentKey='lynx.recent.v1',recentTTL=86400000
+let recentMemory=[],recentTimer
+function recentFleet(change){
+ const now=Date.now()
+ let list=recentMemory
+ try{
+  const data=JSON.parse(localStorage.getItem(recentKey)||'[]')
+  if(Array.isArray(data))list=data
+ }catch{}
+ const valid=x=>x&&/^lynx-[a-z0-9-]{1,70}$/.test(x.slug)&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&/^(?:|(?:trip-)?\d+)$/.test(x.id)&&Number.isFinite(x.at)&&x.at<=now&&now-x.at<recentTTL
+ let fresh=list.filter(valid)
+ if(change==='clear')fresh=[]
+ else if(change&&valid(change))fresh=[change,...fresh.filter(x=>x.slug!==change.slug)]
+ recentMemory=fresh
+ if(change||list.length!==fresh.length)try{
+  if(fresh.length)localStorage.setItem(recentKey,JSON.stringify(fresh))
+  else localStorage.removeItem(recentKey)
+ }catch{}
+ clearTimeout(recentTimer)
+ if(fresh.length)recentTimer=setTimeout(()=>recentFleet(),Math.max(1,Math.min(...fresh.map(x=>x.at+recentTTL-now))))
+ const box=byId('recentFleet')
+ if(!box)return
+ box.innerHTML='<div class="recentHead"><h2>Recently viewed</h2><small>Last 24 hours · This browser</small>'+(fresh.length?'<button type="button" id="clearRecent">Clear history</button>':'')+'</div>'
+ if(!fresh.length){box.insertAdjacentHTML('beforeend','<small>Open a bus to see it here.</small>');return}
+ const rail=document.createElement('div')
+ rail.className='recentRail'
+ for(const item of fresh){
+  const v=fleetList.find(x=>x.slug===item.slug)
+  const a=document.createElement('a')
+  a.href='#vehicle/'+item.slug+'/'+item.date+(item.id?'/'+item.id:'')
+  a.innerHTML='<strong>'+esc(v?.vehicle||item.name||item.slug)+'</strong><small>Viewed '+esc(fleetStamp(item.at))+'</small>'
+  rail.appendChild(a)
+ }
+ box.appendChild(rail)
+ byId('clearRecent').onclick=()=>recentFleet('clear')
+}
+addEventListener('storage',e=>{if(e.key===recentKey||e.key===null)recentFleet()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)recentFleet()})
+recentFleet()
 function fleetHistory(i){vehiclePage(fleetList[i])}
 async function storeVehicle(i){let v=fleetList[i];await syncSaved('POST','bus-'+v.slug,{vehicle:v.vehicle})}
 
@@ -1094,6 +1141,7 @@ async function read6(force=false){
  let [,slug,date,id]=parts
  unit6=fleetList.find(v=>v.slug===slug)||(historyBus?.slug===slug?historyBus:{slug,vehicle:slug.replace('lynx-','').replaceAll('-',' - ').toUpperCase()})
  historyDay=date
+ recentFleet({slug,date,id:id||'',name:unit6.vehicle,at:Date.now()})
  let cacheKey=slug+date,day=dayCache.get(cacheKey)
  if(force||!day||Date.now()-day.checked>45000){
  try{day=await get6('/history/'+date+'/'+slug);day.checked=Date.now();dayCache.set(cacheKey,day)}
@@ -1105,7 +1153,8 @@ async function read6(force=false){
  }catch(e){if(rev===archiveSeq)archive.innerHTML=top6()+'<div class="panel6 empty6">Couldn’t load these records. <button onclick="read6(true)">Retry</button> · <a href="https://bustimes.org/'+(parts?'vehicles/'+parts[1]+'?date='+parts[2]:'operators/lynx/vehicles')+'" target="_blank">Bus Times ↗</a></div>'}
 }
 function renderFleet6(){
- archive.innerHTML='<div class=bar6><button onclick="close6();openMap()">‹ Live map</button><button class=btn6 onclick="read6(true)">Refresh ↻</button></div><div class=bar6><div><h1>Lynx Fleet</h1><span id=count6></span><small id=fleetStatus></small></div><input id=find6 type=search placeholder="Fleet number, registration or model" aria-label="Search the Lynx fleet"></div><div class=panel6 id=fleetGrid></div>'
+ archive.innerHTML='<div class=bar6><button onclick="close6();openMap()">‹ Live map</button><button class=btn6 onclick="read6(true)">Refresh ↻</button></div><div class=bar6><div><h1>Lynx Fleet</h1><span id=count6></span><small id=fleetStatus></small></div><input id=find6 type=search placeholder="Fleet number, registration or model" aria-label="Search the Lynx fleet"></div><div id=recentFleet></div><div class=panel6 id=fleetGrid></div>'
+ recentFleet()
  byId('find6').value=filter6;byId('find6').oninput=e=>{filter6=e.target.value;fleetRows6()};fleetRows6()
 }
 function fleetRows6(){
