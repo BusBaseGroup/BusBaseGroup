@@ -196,7 +196,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #26a
 #opItems small,#companiesDialog small{color:#506171}
 #ukPick{padding:10px 12px;border-radius:10px;background:#ede8fc;white-space:nowrap}
 #mast{gap:12px}
-#siteNav{gap:15px}
+#siteNav{gap:15px}#siteNav #ukMobileScreen{display:none}@media(max-width:1000px){#siteNav #ukMobileScreen{display:flex}}
 @media(max-width:1000px){#mast .screenLink{display:none}#mast{justify-content:space-between}#ukPick{margin-left:auto}}
 @media(max-width:760px){#ukPick{font-size:13px}#mapActions button{padding:10px 8px;font-size:12px}}
 </style>
@@ -211,6 +211,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #26a
 <header id=mast>
 <button class=brand onclick="go7('home')" aria-label="BusBase home"><i data-i=bus></i>BusBase</button>
 <nav id=siteNav aria-label="Main navigation">
+<button id=ukMobileScreen onclick="toggle7(false);choose()">Next Stop Screen</button>
 <button data-nav=home onclick="go7('home')">Home</button>
 <button onclick="location.href='?op=UK'">UK map</button>
 <button data-nav=map onclick="go7('map')">Live map</button>
@@ -223,7 +224,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #26a
 <button id=menu7 aria-label="Open navigation" aria-controls=siteNav aria-expanded=false onclick="toggle7()"><i data-i=menu></i></button>
 </header>
 <div id=archive hidden></div>
-<div id=landing>
+<div id=landing hidden>
 <div class=hero>
 <svg viewBox="0 0 620 340" aria-hidden=true>
 <circle cx="422" cy="148" r="110" fill="#ffd278"/>
@@ -270,7 +271,7 @@ const noc=/^[a-z0-9_-]{2,12}$/i.test(ukParams.get('op')||'')?ukParams.get('op').
 const nationwide=noc==='UK',localLynx=noc==='LYNX',storePrefix=localLynx?'lynx':('bb.'+noc)
 const companies=new Map()
 function registerOp(item){
- const code=String(item?.noc||'').toUpperCase()
+ const code=String(item?.noc||item?.id||'').toUpperCase()
  if(!/^[A-Z0-9_-]{2,12}$/.test(code)||!item.name||!/^[-a-z0-9_]+$/.test(item.slug))return
  companies.set(code,{noc:code,name:String(item.name),slug:item.slug,area:item.region_id||item.area||'',aka:item.aka||''})
 }
@@ -280,7 +281,7 @@ const opName=()=>nationwide?'UK':companies.get(noc)?.name||noc
 const opSlug=()=>companies.get(noc)?.slug||noc.toLowerCase()
 const companyLink=(op,hash='')=>location.pathname+'?op='+encodeURIComponent(op)+hash
 const opFeed='https://bustimes.org/api/operators/'
-let ukFetch,ukLookup,ukQueue,ukTimer,ukAuto=true,ukLoaded=false,ukLast='',ukVersion=0,ukRoute='',ukCursor='',ukSeq=0
+let ukFetch,ukLookup,ukQueue,ukTimer,ukAuto=true,ukLoaded=false,ukLast='',ukRoute='',ukCursor='',ukSeq=0
 const ukCities=[['King’s Lynn',52.75,.40],['Norwich',52.63,1.30],['London',51.507,-.128],['Birmingham',52.48,-1.90],['Manchester',53.48,-2.24],['Glasgow',55.86,-4.25],['Cardiff',51.48,-3.18],['Belfast',54.60,-5.93],['Edinburgh',55.95,-3.19],['Leeds',53.8,-1.55],['Liverpool',53.405,-2.98],['Newcastle',54.97,-1.61],['Bristol',51.45,-2.59],['Sheffield',53.38,-1.47],['Nottingham',52.95,-1.15],['Leicester',52.63,-1.13],['Cambridge',52.205,.12],['Ipswich',52.06,1.15],['Oxford',51.75,-1.26],['Brighton',50.82,-.14],['Plymouth',50.37,-4.14],['Southampton',50.90,-1.4],['Swansea',51.62,-3.94],['Aberdeen',57.15,-2.10],['Inverness',57.48,-4.23],['Derry',54.996,-7.32]]
 function storeOps(){try{localStorage.setItem('bb.uk.ops',JSON.stringify([...companies.values()]))}catch{}}
 function ukArea(){
@@ -335,7 +336,7 @@ async function loadOps(more=false){
  }catch{if(seq===ukSeq)byId('opState').textContent='Directory unavailable. Try again shortly.'}
 }
 function ukQuery(){
- showOps()
+ ukSeq++;byId('opMore').hidden=true;showOps()
  clearTimeout(ukQueue)
  ukQueue=setTimeout(()=>loadOps(),650)
 }
@@ -344,7 +345,7 @@ async function busCompany(bus){
  if(op&&companies.has(op))return companies.get(op)
  if(!bus.slug)return
  const item=await ukLookup(bus.slug)
- if(item?.operator?.noc){registerOp(item.operator);storeOps();bus.company=item.operator.noc;return companies.get(bus.company)}
+ if(item?.operator?.noc||item?.operator?.id){registerOp(item.operator);storeOps();bus.company=String(item.operator.noc||item.operator.id).toUpperCase();return companies.get(bus.company)}
 }
 async function ukOpen(bus,kind){
  let op
@@ -381,7 +382,7 @@ function ukSetup(){
  if(nationwide&&chart){
  const cities=L.layerGroup()
  ukCities.forEach(([name,y,x],i)=>{
-  const m=L.marker([y,x],{title:name,icon:L.divIcon({className:'cityJump',html:'<span>'+esc(name)+'</span>',iconSize:[14,14]})}).on('click',()=>chart.setView([y,x],13))
+  const m=L.marker([y,x],{title:name,icon:L.divIcon({className:'cityJump',keyboard:true,html:'<span>'+esc(name)+'</span>',iconSize:[14,14]})}).on('click',()=>chart.setView([y,x],13,{animate:false}))
   m.addTo(cities)
  })
  chart.on('zoomend',()=>{if(chart.getZoom()<11)cities.addTo(chart);else cities.remove()})
@@ -466,7 +467,7 @@ if(!Number.isFinite(time)||!(x>-9&&x<2.3&&y>49.7&&y<61.1))return null
 const line=String(r.line_name||r.line?.name||r.line||r.route||j.line_name||j.service?.line_name||r.service?.line_name||'Bus').trim()
 const desc=[r.destination||j.destination,r.fleet_number||v.fleet_number,r.reg||v.reg].filter(Boolean).join(' · ')||'Bus'
 const slug=v.slug||v.url?.split('/').filter(Boolean).pop();if(slug&&v.id)ids.set(slug,v.id)
-return {company:r.operator?.noc||v.operator?.noc||r.operator_code||'',block:r.block??j.block,date:r.date||j.date||new Date(time).toLocaleDateString("sv-SE",{timeZone:"Europe/London"}),journey:r.journey_id||j.id,slug:v.slug||v.url?.split("/").filter(Boolean).pop(),heading:r.heading,delay:r.delay,line,desc,time,point:[y,x],key:[v.id||slug||r.id,r.journey_id,r.trip_id].join('-'),vehicle:v.name||[v.fleet_code||v.fleet_number,v.reg].filter(Boolean).join(' - '),dest:r.destination||'',trip:r.trip_id,next:r.progress?.next_stop,seq:r.progress?.sequence,prev:r.progress?.id}
+return {company:r.operator?.noc||v.operator?.noc||v.operator?.id||r.operator_code||'',block:r.block??j.block,date:r.date||j.date||new Date(time).toLocaleDateString("sv-SE",{timeZone:"Europe/London"}),journey:r.journey_id||j.id,slug:v.slug||v.url?.split("/").filter(Boolean).pop(),heading:r.heading,delay:r.delay,line,desc,time,point:[y,x],key:[v.id||slug||r.id,r.journey_id,r.trip_id].join('-'),vehicle:v.name||[v.fleet_code||v.fleet_number,v.reg].filter(Boolean).join(' - '),dest:r.destination||'',trip:r.trip_id,next:r.progress?.next_stop,seq:r.progress?.sequence,prev:r.progress?.id}
 }
 async function fleet(){
 try{
@@ -607,11 +608,11 @@ sampleTrips=async(slug,next)=>{
 function fleetApi(){
  return remember('fleet',900000,async()=>{
   const vehicles=(await pages('vehicles',{operator:noc,withdrawn:'false',limit:500})).filter(v=>isBus(v)&&!v.withdrawn&&(!v.operator?.noc||v.operator.noc===noc))
-  if(!vehicles.length)throw Error('No fleet');if(vehicles[0].operator?.name){registerOp(vehicles[0].operator);storeOps()}
+  if(!vehicles.length)throw Error('No fleet');if(vehicles[0].operator?.name){registerOp(vehicles[0].operator);storeOps();if(typeof document!=='undefined'){document.title=opName()+' buses · BusBase';document.querySelector('.sideTitle span').textContent=opName()+' buses'}}
   return vehicles.map(v=>{
    ids.set(v.slug,v.id)
    const fleet=String(v.fleet_code||v.fleet_number||''),reg=v.formatted_reg||String(v.reg||'').replace(/^([A-Z]{2}\d\d)([A-Z]{3})$/,'$1 $2')
-   return {id:v.id,slug:v.slug,vehicle:[fleet,reg].filter(Boolean).join(' - '),fleet,reg,model:v.vehicle_type?.name||'',livery:v.livery?.name||'',features:[v.withdrawn?'Withdrawn':'',v.special_features].filter(Boolean).join(' · ')}
+   return {id:v.id,slug:v.slug,vehicle:[fleet,reg].filter(Boolean).join(' - ')||v.slug,fleet:fleet||'—',reg:reg||'—',model:v.vehicle_type?.name||'',livery:v.livery?.name||'',features:[v.withdrawn?'Withdrawn':'',v.special_features].filter(Boolean).join(' · ')}
   }).sort((a,b)=>a.fleet.localeCompare(b.fleet,'en',{numeric:true}))
  })
 }
@@ -722,9 +723,9 @@ chart=L.map('map',{zoomControl:false,zoomSnap:.25,minZoom:4})
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(chart)
 markers=L.layerGroup().addTo(chart)
 }
-function network(){if(!localLynx){if(!ukLoaded||!nationwide)ukOverview();return}chart?.fitBounds([[52.58,.11],[52.99,.97]],{paddingTopLeft:[24,70],paddingBottomRight:[46,70]})}
+function network(){if(!localLynx){if(!ukLoaded||!nationwide)ukOverview();if(nationwide)ukMove();return}chart?.fitBounds([[52.58,.11],[52.99,.97]],{paddingTopLeft:[24,70],paddingBottomRight:[46,70]})}
 function locate(){stopAuto();navigator.geolocation?.getCurrentPosition(({coords:c})=>{if(!chart)return;me?.remove();me=L.circleMarker([c.latitude,c.longitude]).addTo(chart);chart.setView(me.getLatLng(),14)},()=>alert('Location unavailable. Please allow location access.'))}
-function change(m){mode=m;input.value='';input.placeholder=m===buses?'Route, fleet, registration or block':m===fav?'Saved vehicles and routes':'Search routes or towns';results.scrollTop=0;render()}
+function change(m){mode=m;input.value='';input.placeholder=!localLynx&&m===home?'Live route or destination':m===buses?'Route, fleet, registration or block':m===fav?'Saved vehicles and routes':'Search routes or towns';results.scrollTop=0;render()}
 const blockTab=document.getElementById("blockTab");for(let m of [home,fav,buses,blockTab])m.onclick=()=>panel(m)
 input.oninput=render
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -817,7 +818,7 @@ L.circleMarker([y,x],{radius:i===next?7:3.5,color:i===next?'#68f4cd':'#e9e5ff',w
 }
 function stopsHTML(stops,next=-1){return stops.map(([code,y,x,n,t],i)=>'<div class="stop '+(i<next?'passed':i===next?'next':'')+'"><button onclick="stopAuto();chart?.setView(['+Number(y)+','+Number(x)+'],16)">'+(i===next?'NEXT · ':'')+esc(n)+'</button><time>'+esc(t||'')+'</time><a title="Stop departures" href="https://bustimes.org/stops/'+encodeURIComponent(code)+'" target=_blank>↗</a></div>').join('')}
 function showRoute(){
-if(!localLynx){results.innerHTML='<button class=back onclick="panel(home)">‹ Live routes</button><div class=boxy><h2>Route '+esc(ukRoute)+'</h2></div>'+routeRows(-1).map(vcard).join('');return}
+if(!localLynx){results.innerHTML='<button class=back onclick="panel(home)">‹ Live routes</button><div class=boxy><h2>Route '+esc(ukRoute)+'</h2></div>'+watchRoute(-1)+routeRows(-1).map(vcard).join('');return}
 let i=selected,live=routeRows(i),data=shapes[numFor(i)]
 results.innerHTML='<button class=back onclick="panel(home)">‹ All routes</button><div class=boxy><h2>Route '+(i===16?'48 / 49 / 49A':number(i))+'</h2><a href="'+urls[i]+'" target=_blank>Timetable ↗</a><button onclick="pick('+i+')">Fit route</button><small>'+(live.length?live.length+' reporting':state)+'</small></div>'+watchRoute(i)+live.map(vcard).join('')+(data?'<div class=boxy>Example route · '+data[1].length+' stops<small>Stops vary by journey. Select a bus for its exact trip.</small></div>'+stopsHTML(data[1]):'')
 }
@@ -1015,7 +1016,7 @@ if(uid)byId('removeEntry').onclick=()=>{if(confirm('Delete this manual trip?'))c
 }
 async function refresh(){
 if(busy)return
-if(nationwide&&!ukArea()){rows=[];ukLast='';state='Zoom in to see live buses';front();draw();if(view==='list')render();return}
+if(nationwide&&!ukArea()){rows=[];ukLast='';state='Select a city or zoom in for buses';front();draw();if(view==='list')render();return}
 ukLast=ukArea()
 busy=true;info.textContent="Updating…"
 try{
@@ -1321,7 +1322,7 @@ function renderWatch(){
  box.innerHTML='<div class="watchCard"><h2>Fleet changes · 24h</h2>'+list(events.filter(x=>!x.line),'No fleet changes detected on this browser yet.')+'<a target="_blank" rel="noopener" href="https://bustimes.org/vehicles/edits?operator='+noc+'&amp;status=approved">BusTimes edit history ↗</a></div><div class="watchCard"><h2>Rare workings · 24h</h2>'+list(rare,'No rare workings detected yet.')+'<small>'+ready+' of '+rows.length+' reporting buses have enough history. Rare means under 5% of observed trips in the previous 28 days, with 20+ trips across 3+ days.</small></div>'
 }
 function watchRoute(i){
- const lines=i===16?['48','49','49A']:[number(i)]
+ const lines=!localLynx?[ukRoute]:i===16?['48','49','49A']:[number(i)]
  const hits=watch.events.filter(x=>/^[\w-]+$/.test(x.slug)&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&x.line&&lines.includes(String(x.line))&&x.at>Date.now()-watchDay)
  return hits.length?'<div class=boxy><b>Rare workings · 24h</b>'+hits.map(x=>'<button class=back onclick="vehiclePage({slug:\''+x.slug+'\'},\''+x.date+'\')">'+esc(x.name)+' · '+esc(x.line)+' · '+esc(fleetStamp(x.at))+'</button>').join('')+'</div>':''
 }
@@ -1371,7 +1372,7 @@ function vehiclePage(v,d=londonDate(),id=''){
  navigate6('vehicle/'+v.slug+'/'+d+(id?'/'+id:''))
 }
 function title6(v){
- let a=v.vehicle.split(/\s+-\s+/)
+ let a=(v.vehicle||v.slug).split(/\s+-\s+/)
  return '<div class=unit6><h1>'+esc(opName())+' '+esc(v.fleet||a[0])+'</h1>'+(a[1]?'<span class=plate>'+esc(a[1])+'</span>':'')+'</div><p>'+[v.model,v.livery,v.features].filter(Boolean).map(esc).join(' · ')+'</p>'
 }
 function top6(back='',label='Live map'){
@@ -1407,7 +1408,7 @@ async function read6(force=false){
  }catch(e){if(rev===archiveSeq)archive.innerHTML=top6()+'<div class="panel6 empty6">Couldn’t load these records. <button onclick="read6(true)">Retry</button> · <a href="https://bustimes.org/'+(parts?'vehicles/'+parts[1]+'?date='+parts[2]:'operators/'+opSlug()+'/vehicles')+'" target="_blank">Bus Times ↗</a></div>'}
 }
 function renderFleet6(){
- archive.innerHTML='<div class=bar6><button onclick="close6();openMap()">‹ Live map</button><button class=btn6 onclick="openCompanies()">Change operator</button><button class=btn6 onclick="read6(true)">Refresh ↻</button></div><div class=bar6><div><h1>'+esc(opName())+' Fleet</h1><span id=count6></span><small id=fleetStatus></small></div><input id=find6 type=search placeholder="Fleet number, registration or model" aria-label="Search the Lynx fleet"></div><div id=fleetWatch></div><div class=panel6 id=fleetGrid></div>'
+ archive.innerHTML='<div class=bar6><button onclick="close6();openMap()">‹ Live map</button><button class=btn6 onclick="openCompanies()">Change operator</button><button class=btn6 onclick="read6(true)">Refresh ↻</button></div><div class=bar6><div><h1>'+esc(opName())+' Fleet</h1><span id=count6></span><small id=fleetStatus></small></div><input id=find6 type=search placeholder="Fleet number, registration or model" aria-label="Search this fleet"></div><div id=fleetWatch></div><div class=panel6 id=fleetGrid></div>'
  renderWatch()
  byId('find6').value=filter6;byId('find6').oninput=e=>{filter6=e.target.value;fleetRows6()};fleetRows6()
 }
