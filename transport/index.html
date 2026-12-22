@@ -180,18 +180,46 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #26a
 #landing .screenBtn{font-size:12px;padding:9px}
 }
 @media(max-width:365px){#mast .screenLink svg,#mast .brand svg{display:none}}
+.cityJump{width:14px;height:14px;background:#c91740;border:2px solid white;border-radius:50%;box-shadow:0 2px 4px #0005}.cityJump span{display:none;position:absolute;bottom:17px;background:#222836;color:white;padding:5px 8px;border-radius:7px;white-space:nowrap}.cityJump:hover span,.cityJump:focus span{display:block}
+#companiesDialog{width:min(550px,96vw);max-height:88dvh;border:0;border-radius:19px;padding:20px;background:#f7f8fb;color:#132c39;overflow:auto}
+#companiesDialog::backdrop{background:#081524aa}
+#companiesDialog h2{margin:0;color:#132c39;font-size:24px}
+#companiesDialog .ukTop,#companiesDialog form,#opItems>div{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
+#companiesDialog button,#companiesDialog a,#ukPick{color:#514189;font-size:15px;font-weight:bold}
+#companiesDialog .ukTop:first-child button{font-size:27px}
+#companiesDialog input{min-width:0;flex:1;font-size:16px;background:white;color:#132c39;padding:13px;border:1px solid #ccd3de;border-radius:10px}
+#companiesDialog form button,#companiesDialog #opMore{padding:14px;border-radius:10px;background:#44326e;color:white}
+#opCities{display:flex;overflow-x:auto;gap:8px;padding:4px 0 12px;margin-bottom:10px}
+#opCities a,#opItems .ukFleet{white-space:nowrap;background:#eeeafb;padding:11px;border-radius:10px}
+#opItems>div{border-top:1px solid #dfe3eb;margin:0;padding:12px 0}
+#opItems a:first-child{flex:1;color:#183747}
+#opItems small,#companiesDialog small{color:#506171}
+#ukPick{padding:10px 12px;border-radius:10px;background:#ede8fc;white-space:nowrap}
+#mast{gap:12px}
+#siteNav{gap:15px}
+@media(max-width:1000px){#mast .screenLink{display:none}#mast{justify-content:space-between}#ukPick{margin-left:auto}}
+@media(max-width:760px){#ukPick{font-size:13px}#mapActions button{padding:10px 8px;font-size:12px}}
 </style>
+<dialog id=companiesDialog aria-labelledby=opHeading>
+<div class=ukTop><h2 id=opHeading>UK operators</h2><button onclick="this.closest('dialog').close()" aria-label="Close operators">×</button></div>
+<div class=ukTop><a href="?op=UK">UK map</a><a href="?op=LYNX#fleet">Lynx fleet</a><button onclick="location.href='?op=UK&near=1'">Near me</button></div>
+<form onsubmit="event.preventDefault();clearTimeout(ukQueue);loadOps()"><input type=search id=opQuery oninput="ukQuery()" placeholder="Company, code or city" aria-label="Find operator or city"><button>Search</button></form>
+<div id=opCities></div>
+<div class=ukTop><strong id=opCount></strong><small id=opState role=status></small></div>
+<div id=opItems></div><button hidden id=opMore onclick="loadOps(true)">Load more operators</button>
+</dialog>
 <header id=mast>
 <button class=brand onclick="go7('home')" aria-label="BusBase home"><i data-i=bus></i>BusBase</button>
 <nav id=siteNav aria-label="Main navigation">
 <button data-nav=home onclick="go7('home')">Home</button>
+<button onclick="location.href='?op=UK'">UK map</button>
 <button data-nav=map onclick="go7('map')">Live map</button>
 <button data-nav=routes onclick="go7('routes')">Routes</button>
 <button data-nav=fleet onclick="fleetPage()">Lynx Fleet</button>
 <button data-nav=blocks onclick="go7('blocks')">Blocks</button>
 <button data-nav=saved onclick="go7('saved')"><i data-i=star></i>Saved</button>
 </nav>
-<button class=screenLink onclick="choose()"><i data-i=screen></i>Next Stop Screen</button>
+<button id=ukPick>Operators</button><button class=screenLink onclick="choose()"><i data-i=screen></i>Next Stop Screen</button>
 <button id=menu7 aria-label="Open navigation" aria-controls=siteNav aria-expanded=false onclick="toggle7()"><i data-i=menu></i></button>
 </header>
 <div id=archive hidden></div>
@@ -234,14 +262,139 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #26a
 <dialog id=chooser><h2>Next Stop Screen<button onclick="chooser.close()">Close ×</button></h2>Choose your bus by route, destination and vehicle.<div id=optionsList></div><button class=link onclick="follow('demo')">Try a route 34 preview →</button></dialog>
 <div id=display hidden><div class=dhead><b id=num></b><span id=dest></span><button onclick="full()">Full screen</button><button onclick="leave()">Exit ×</button></div><div id=board aria-live=polite></div><div class=dbottom><div id=report></div><button id=voice onclick="speakToggle()">Voice off</button><time id=clock></time></div></div>
 <main hidden><aside><article><div class=sideTitle><span>Lynx tracker</span><button aria-label="Close panel" onclick="collapse()">×</button></div><label><i data-i=search></i><input type=search placeholder="Search routes or towns" aria-label="Search routes or towns"></label><div class=tabs><button id=buses>Buses</button><button id=home>Routes</button><button id=blockTab>Blocks</button><button id=fav>Saved</button></div></article><div id=results></div><footer>Tracking by Bus Times<a href="https://bustimes.org/operators/lynx/map" target=_blank>Open Lynx map ↗</a></footer></aside>
-<section><div id=map></div><div id=info aria-live=polite>Checking Bus Times…</div><div class=tools><button onclick="collapse()" title="Hide panel" aria-label="Hide panel">⤢</button><button onclick="chart?.zoomIn()" aria-label="Zoom in">+</button><button onclick="chart?.zoomOut()" aria-label="Zoom out">−</button><button onclick="reset()" title="Show network"><i data-i=map></i></button><button onclick="locate()" title="My location"><i data-i=loc></i></button><button onclick="this.closest('section').classList.toggle('light')" title="Light or dark map">◐</button><button onclick="refresh()" title="Refresh">↻</button></div><div id=mapActions><button onclick="panel(buses)"><i data-i=bus></i>Live buses</button><button onclick="panel(home)">Routes</button><button onclick="panel(fav)">Saved</button></div><div id=detail hidden></div></section></main>
+<section><div id=map></div><div id=info aria-live=polite>Checking Bus Times…</div><div class=tools><button onclick="collapse()" title="Hide panel" aria-label="Hide panel">⤢</button><button onclick="chart?.zoomIn()" aria-label="Zoom in">+</button><button onclick="chart?.zoomOut()" aria-label="Zoom out">−</button><button onclick="reset();if(nationwide)ukOverview()" title="Show network"><i data-i=map></i></button><button onclick="locate()" title="My location"><i data-i=loc></i></button><button onclick="this.closest('section').classList.toggle('light')" title="Light or dark map">◐</button><button onclick="refresh()" title="Refresh">↻</button></div><div id=mapActions><button onclick="panel(buses)"><i data-i=bus></i>Live buses</button><button onclick="panel(home)">Routes</button><button onclick="panel(fav)">Saved</button></div><div id=detail hidden></div></section></main>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script>
+
+const ukParams=new URLSearchParams(location.search)
+const noc=/^[a-z0-9_-]{2,12}$/i.test(ukParams.get('op')||'')?ukParams.get('op').toUpperCase():'LYNX'
+const nationwide=noc==='UK',localLynx=noc==='LYNX',storePrefix=localLynx?'lynx':('bb.'+noc)
+const companies=new Map()
+function registerOp(item){
+ const code=String(item?.noc||'').toUpperCase()
+ if(!/^[A-Z0-9_-]{2,12}$/.test(code)||!item.name||!/^[-a-z0-9_]+$/.test(item.slug))return
+ companies.set(code,{noc:code,name:String(item.name),slug:item.slug,area:item.region_id||item.area||'',aka:item.aka||''})
+}
+registerOp({noc:'LYNX',name:'Lynx',slug:'lynx'})
+try{JSON.parse(localStorage.getItem('bb.uk.ops')||'[]').forEach(registerOp)}catch{}
+const opName=()=>nationwide?'UK':companies.get(noc)?.name||noc
+const opSlug=()=>companies.get(noc)?.slug||noc.toLowerCase()
+const companyLink=(op,hash='')=>location.pathname+'?op='+encodeURIComponent(op)+hash
+const opFeed='https://bustimes.org/api/operators/'
+let ukFetch,ukLookup,ukQueue,ukTimer,ukAuto=true,ukLoaded=false,ukLast='',ukVersion=0,ukRoute='',ukCursor='',ukSeq=0
+const ukCities=[['King’s Lynn',52.75,.40],['Norwich',52.63,1.30],['London',51.507,-.128],['Birmingham',52.48,-1.90],['Manchester',53.48,-2.24],['Glasgow',55.86,-4.25],['Cardiff',51.48,-3.18],['Belfast',54.60,-5.93],['Edinburgh',55.95,-3.19],['Leeds',53.8,-1.55],['Liverpool',53.405,-2.98],['Newcastle',54.97,-1.61],['Bristol',51.45,-2.59],['Sheffield',53.38,-1.47],['Nottingham',52.95,-1.15],['Leicester',52.63,-1.13],['Cambridge',52.205,.12],['Ipswich',52.06,1.15],['Oxford',51.75,-1.26],['Brighton',50.82,-.14],['Plymouth',50.37,-4.14],['Southampton',50.90,-1.4],['Swansea',51.62,-3.94],['Aberdeen',57.15,-2.10],['Inverness',57.48,-4.23],['Derry',54.996,-7.32]]
+function storeOps(){try{localStorage.setItem('bb.uk.ops',JSON.stringify([...companies.values()]))}catch{}}
+function ukArea(){
+ if(!nationwide)return 'operator='+encodeURIComponent(noc)
+ if(!chart||!chart.getZoom()||chart.getZoom()<11)return ''
+ const b=chart.getBounds()
+ return new URLSearchParams({xmin:b.getWest().toFixed(5),xmax:b.getEast().toFixed(5),ymin:b.getSouth().toFixed(5),ymax:b.getNorth().toFixed(5)}).toString()
+}
+function ukOverview(){
+ if(!chart)return
+ if(nationwide&&ukCities[Number(ukParams.get('city')??-1)]&&!ukLoaded){
+ chart.setView(ukCities[Number(ukParams.get('city'))].slice(1),13);ukLoaded=true
+ }else if(!nationwide&&rows.length)chart.fitBounds(rows.map(x=>x.point),{padding:[44,64],maxZoom:14})
+ else chart.fitBounds([[49.85,-8.25],[60.9,1.9]],{padding:[18,22]})
+}
+function ukMove(){
+ if(!nationwide||main.hidden)return
+ clearTimeout(ukTimer)
+ ukTimer=setTimeout(()=>{if(ukLast!==ukArea()){if(busy){ukMove();return}refresh()}},550)
+}
+function openCompanies(){
+ toggle7(false)
+ const d=byId('companiesDialog')
+ if(!d.open)d.showModal()
+ byId('opQuery').focus()
+ showOps()
+ if(!ukLastPage)loadOps()
+}
+let ukLastPage=false
+function showOps(){
+ const q=clean(byId('opQuery').value)
+ const ops=[...companies.values()].filter(x=>clean(x.name+x.noc+x.aka+x.area).includes(q)).sort((a,b)=>a.name.localeCompare(b.name))
+ byId('opItems').innerHTML=ops.map(x=>'<div><a href="'+companyLink(x.noc)+'">'+esc(x.name)+'<small>'+esc(x.noc)+' · Live map</small></a><a class=ukFleet href="'+companyLink(x.noc,'#fleet')+'">Fleet ›</a></div>').join('')||'<p>No results in the loaded list. Search by name or load more operators.</p>'
+ byId('opCities').innerHTML=ukCities.map(([name],i)=>clean(name).includes(q)?'<a href="'+companyLink('UK')+'&city='+i+'">'+esc(name)+'</a>':'').join('')
+ byId('opCount').textContent=ops.length+' companies'
+}
+async function loadOps(more=false){
+ const seq=++ukSeq,q=byId('opQuery').value.trim()
+ const url=more?ukCursor:opFeed+(q?'?name__icontains='+encodeURIComponent(q):'')
+ if(!url?.startsWith(opFeed))return
+ byId('opState').textContent='Checking BusTimes…'
+ byId('opMore').hidden=true
+ try{
+  const data=await ukFetch(url)
+  if(seq!==ukSeq)return
+  for(const item of data.results||data)registerOp(item)
+  ukCursor=data.next?new URL(data.next,opFeed).href:''
+  ukLastPage=true
+  storeOps();showOps()
+  byId('opState').textContent=ukCursor?'More companies available':'Directory updated'
+  byId('opMore').hidden=!ukCursor
+ }catch{if(seq===ukSeq)byId('opState').textContent='Directory unavailable. Try again shortly.'}
+}
+function ukQuery(){
+ showOps()
+ clearTimeout(ukQueue)
+ ukQueue=setTimeout(()=>loadOps(),650)
+}
+async function busCompany(bus){
+ const op=bus.company
+ if(op&&companies.has(op))return companies.get(op)
+ if(!bus.slug)return
+ const item=await ukLookup(bus.slug)
+ if(item?.operator?.noc){registerOp(item.operator);storeOps();bus.company=item.operator.noc;return companies.get(bus.company)}
+}
+async function ukOpen(bus,kind){
+ let op
+ try{op=await busCompany(bus)}catch{}
+ if(kind==='history'&&bus.slug){
+  if(op)location.href=companyLink(op.noc,'#vehicle/'+encodeURIComponent(bus.slug)+'/'+(bus.date||londonDate()))
+  else vehiclePage(bus,bus.date||londonDate())
+ }else if(op)location.href=companyLink(op.noc,kind==='fleet'?'#fleet':'')
+ else openCompanies()
+}
+function ukRoutes(){
+ const q=clean(input.value)
+ if(mode===fav){results.innerHTML=savedList();return}
+ const lines=[...new Set(rows.map(r=>r.line))].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}))
+ results.innerHTML=lines.map((line,i)=>{
+  const buses=rows.filter(r=>r.line===line),dests=[...new Set(buses.map(r=>r.dest).filter(Boolean))].join(' · ')
+  if(!clean(line+' '+dests).includes(q))return ''
+  return '<div class=row><button class=badge data-line="'+i+'">'+esc(line)+'</button><button class=route data-line="'+i+'">'+esc(dests||'Route '+line)+'<small>'+buses.length+' reporting</small></button></div>'
+ }).join('')||'<div class=note>'+esc(q?'No matching live routes':state)+'</div>'
+ results.querySelectorAll('[data-line]').forEach(el=>el.onclick=()=>{ukRoute=lines[+el.dataset.line];clearView();view='route';selectPanel();showRoute();draw()})
+}
+function ukSetup(){
+ const n=byId('siteNav')
+ byId('ukPick').onclick=openCompanies
+ if(localLynx)return
+ document.title=opName()+' buses · BusBase'
+ document.querySelector('.sideTitle span').textContent=opName()+' buses'
+ n.querySelector('[data-nav=home]').textContent='Lynx'
+ n.querySelector('[data-nav=fleet]').textContent=nationwide?'Fleets':'Fleet'
+ if(nationwide){byId('blockTab').hidden=true;n.querySelector('[data-nav=blocks]').hidden=true}
+ document.querySelector('aside footer a').href='https://bustimes.org/'+(nationwide?'map':'operators/'+opSlug()+'/map')
+ document.querySelector('aside footer a').textContent='BusTimes ↗'
+ document.querySelector('#mapActions').insertAdjacentHTML('afterbegin','<button onclick="openCompanies()">Operators</button>')
+ if(nationwide&&chart){
+ const cities=L.layerGroup()
+ ukCities.forEach(([name,y,x],i)=>{
+  const m=L.marker([y,x],{title:name,icon:L.divIcon({className:'cityJump',html:'<span>'+esc(name)+'</span>',iconSize:[14,14]})}).on('click',()=>chart.setView([y,x],13))
+  m.addTo(cities)
+ })
+ chart.on('zoomend',()=>{if(chart.getZoom()<11)cities.addTo(chart);else cities.remove()})
+ cities.addTo(chart)
+ }
+ chart?.on('moveend',ukMove)
+}
 
 let sampleTrips
 let timetableForDay=()=>null
 const trackerFetch=(()=>{
 function saved(options={}){
-const key='lynx.personal.v1',items=new Map(JSON.parse(localStorage.getItem(key)||'[]'))
+const key=storePrefix+'.personal.v1',items=new Map(JSON.parse(localStorage.getItem(key)||'[]'))
 if(options.body){
 const {id,data}=JSON.parse(options.body)
 if(options.method==='DELETE')items.delete(id)
@@ -258,8 +411,8 @@ async function records(path){
 const match=path.match(/^\/(blocks|block|history)\/(\d{4}-\d\d-\d\d)(?:\/([a-zA-Z0-9_-]{1,70}))?$/)
 if(!match||match[1]==='block'&&!match[3])return new Response('Invalid request',{status:400})
 let [,mode,date,key]=match
-if(mode==='history'&&!key?.startsWith('lynx-'))return new Response('Invalid vehicle',{status:400})
-let url=mode==='history'?'/vehicles/'+key:'/operators/lynx/blocks'+(mode==='block'?'/'+key:'')
+if(mode==='history'&&!key)return new Response('Invalid vehicle',{status:400})
+let url=mode==='history'?'/vehicles/'+key:'/operators/'+opSlug()+'/blocks'+(mode==='block'?'/'+key:'')
 try{
 let res=await fetch('https://bustimes.org'+url+'?date='+date,{cf:{cacheTtl:90,cacheEverything:true}})
 if(!res.ok)throw Error()
@@ -280,7 +433,7 @@ for(let row of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)){
 let cells=[...row[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(t=>cleanCell(t[1]))
 if(cells.length<4)continue
 let [line,a,b,dest,vehicle,block]=cells
-const slug=row[1].match(/\/vehicles\/(lynx-[\w-]+)/i)?.[1]
+const slug=row[1].match(/\/vehicles\/([\w-]+)/i)?.[1]
 let trip=row[1].match(/\/trips\/(\d+)/)?.[1],journey=row[1].match(/(?:#journey-|#journey=|\/vehiclejourneys\/|data-journey-id=")(\d+)/)?.[1]
 let time=mode==='history'?b:a
 if(mode==='history'&&!/^\d\d?:\d\d/.test(time)&&/^\d\d?:\d\d/.test(a)){time=a;a=b}
@@ -309,17 +462,17 @@ const v=r.vehicle||{},j=r.journey||{},c=r.coordinates||r.location?.coordinates||
 const [x,y]=c.map(Number)
 const raw=r.datetime??r.timestamp??r.recorded_at
 const time=/^\d{10,13}$/.test(raw)?Number(raw)*(Number(raw)<1e12?1000:1):Date.parse(raw)
-if(!Number.isFinite(time)||!(x>0&&x<1.35&&y>52.25&&y<53.25))return null
+if(!Number.isFinite(time)||!(x>-9&&x<2.3&&y>49.7&&y<61.1))return null
 const line=String(r.line_name||r.line?.name||r.line||r.route||j.line_name||j.service?.line_name||r.service?.line_name||'Bus').trim()
-const desc=[r.destination||j.destination,r.fleet_number||v.fleet_number,r.reg||v.reg].filter(Boolean).join(' · ')||'Lynx bus'
+const desc=[r.destination||j.destination,r.fleet_number||v.fleet_number,r.reg||v.reg].filter(Boolean).join(' · ')||'Bus'
 const slug=v.slug||v.url?.split('/').filter(Boolean).pop();if(slug&&v.id)ids.set(slug,v.id)
-return {block:r.block??j.block,date:r.date||j.date||new Date(time).toLocaleDateString("sv-SE",{timeZone:"Europe/London"}),journey:r.journey_id||j.id,slug:v.slug||v.url?.split("/").filter(Boolean).pop(),heading:r.heading,delay:r.delay,line,desc,time,point:[y,x],key:[r.id,r.journey_id,r.trip_id].join('-'),vehicle:v.name||'',dest:r.destination||'',trip:r.trip_id,next:r.progress?.next_stop,seq:r.progress?.sequence,prev:r.progress?.id}
+return {company:r.operator?.noc||v.operator?.noc||r.operator_code||'',block:r.block??j.block,date:r.date||j.date||new Date(time).toLocaleDateString("sv-SE",{timeZone:"Europe/London"}),journey:r.journey_id||j.id,slug:v.slug||v.url?.split("/").filter(Boolean).pop(),heading:r.heading,delay:r.delay,line,desc,time,point:[y,x],key:[v.id||slug||r.id,r.journey_id,r.trip_id].join('-'),vehicle:v.name||[v.fleet_code||v.fleet_number,v.reg].filter(Boolean).join(' - '),dest:r.destination||'',trip:r.trip_id,next:r.progress?.next_stop,seq:r.progress?.sequence,prev:r.progress?.id}
 }
 async function fleet(){
 try{
-const res=await fetch('https://bustimes.org/operators/lynx/vehicles',{cf:{cacheTtl:1800,cacheEverything:true}})
+const res=await fetch('https://bustimes.org/operators/'+opSlug()+'/vehicles',{cf:{cacheTtl:1800,cacheEverything:true}})
 const list=[]
-for(let row of (await res.text()).matchAll(/<tr id="(lynx-[a-z0-9-]+)">([\s\S]*?)<\/tr>/g)){
+for(let row of (await res.text()).matchAll(/<tr id="([a-z0-9_-]+)">([\s\S]*?)<\/tr>/g)){
 const cells=[...row[2].matchAll(/<td\b([^>]*)>([\s\S]*?)<\/td>/g)].flatMap(t=>[cleanCell(t[2]),...Array(Math.min(10,Number(t[1].match(/colspan="(\d+)"/)?.[1]||1))-1).fill('')])
 if(cells[0]&&cells[1])list.push({slug:row[1],vehicle:cells.slice(0,2).join(' - '),fleet:cells[0],reg:cells[1],model:cells[6],livery:cells[4],features:cells[8]})
 }
@@ -338,7 +491,7 @@ function gpsPoints(encoded=''){
    if(++axis===3){
      axis=0
      let [x,y,t]=coords
-     if(y>5000000&&y<5500000&&Math.abs(x)<300000)points.push([y/1e5,x/1e5,t*1000])
+     if(y>4970000&&y<6110000&&Math.abs(x)<900000)points.push([y/1e5,x/1e5,t*1000])
    }
  }
  return points
@@ -371,7 +524,7 @@ async function departures7(code){
  if(cells.length<3)continue
  let service=cells[0].match(/href="(\/services\/[\w-]+)"/)?.[1]
  if(!service||!lynxServices.includes('https://bustimes.org'+service))continue
- let unit=cells[1].match(/href="\/vehicles\/(lynx-[\w-]+)">([^<]+)/)
+ let unit=cells[1].match(/href="\/vehicles\/([\w-]+)">([^<]+)/)
  let time=cleanCell(cells[2]).match(/\d{1,2}:\d{2}/)?.[0]
  if(!time)continue
  departures.push({line:cleanCell(cells[0]),dest:cleanCell(cells[1].split('<div')[0]),time,trip:cells[2].match(/trips\/(\d+)/)?.[1],slug:unit?.[1],vehicle:unit?.[2]})
@@ -381,7 +534,7 @@ async function departures7(code){
 }
 async function serve(request,env,path,base,owner){
 if(/^\/departures\/[a-zA-Z0-9_-]{3,25}$/.test(path))return departures7(path.split('/')[2])
-const detail=path.match(/^\/journey\/(lynx-[a-z0-9-]{1,70})\/(\d{1,16})$/)
+const detail=path.match(/^\/journey\/([a-z0-9_-]{1,110})\/(\d{1,16})$/)
 if(detail)return journeyDetails(detail[1],detail[2])
 if(path==='/fleet')return fleet()
 
@@ -389,13 +542,13 @@ if(/^\/(blocks|block|history)\//.test(path))return records(path)
 if(/^\/trip\/\d{1,14}$/.test(path)){
 try{
 const data=await api(apiRoot+'trips/'+path.split('/')[2]+'/')
-if(data.operator?.noc==='LYNX')return Response.json(data.times.map(t=>({pos:t.stop.location?.slice().reverse(),track:t.track?.map(p=>[p[1],p[0]]),id:t.id,code:t.stop.atco_code,name:t.stop.name,time:t.aimed_arrival_time||t.aimed_departure_time})),{headers:{'Cache-Control':'private,max-age=600'}})
+if(nationwide||data.operator?.noc===noc)return Response.json(data.times.map(t=>({pos:t.stop.location?.slice().reverse(),track:t.track?.map(p=>[p[1],p[0]]),id:t.id,code:t.stop.atco_code,name:t.stop.name,time:t.aimed_arrival_time||t.aimed_departure_time})),{headers:{'Cache-Control':'private,max-age=600'}})
 }catch{}
 return new Response('Trip unavailable',{status:503})
 }
 if(path==='/positions'){
 try{
-const res=await fetch('https://bustimes.org/vehicles.json?operator=LYNX',{headers:{Accept:'application/json'},cache:'no-store',signal:request?.signal})
+const res=await fetch('https://bustimes.org/vehicles.json?'+ukArea(),{headers:{Accept:'application/json'},cache:'no-store',signal:request?.signal})
 if(res.status===429){pauseRequests(res);return res}
 if(res.ok){
 const data=await res.json(),list=data.results||data.vehicles||data
@@ -423,7 +576,7 @@ async function api(url){
 }
 async function pages(resource,params){
  let url=apiRoot+resource+'/?'+new URLSearchParams(params),items=[]
- for(let i=0;url&&i<16;i++){
+ for(let i=0;url&&i<40;i++){
   if(!url.startsWith(apiRoot+resource+'/?'))throw Error('Unexpected page')
   if(i)await new Promise(done=>setTimeout(done,1200))
   const payload=await api(url)
@@ -440,7 +593,9 @@ function remember(key,ms,load){
  memory.set(key,{until:Date.now()+ms,value})
  return value
 }
-const isLynx=v=>/^lynx-[a-z0-9-]+$/.test(v?.slug)
+ukFetch=api
+ukLookup=async slug=>(await pages('vehicles',{slug})).find(v=>v.slug===slug)
+const isBus=v=>!!v?.slug&&/^[a-z0-9_-]+$/.test(v?.slug)
 sampleTrips=async(slug,next)=>{
  const id=ids.get(slug)||fleetList.find(v=>v.slug===slug)?.id
  if(!/^\d+$/.test(id))return null
@@ -451,8 +606,8 @@ sampleTrips=async(slug,next)=>{
 }
 function fleetApi(){
  return remember('fleet',900000,async()=>{
-  const vehicles=(await pages('vehicles',{operator:'LYNX',withdrawn:'false'})).filter(v=>isLynx(v)&&!v.withdrawn&&(!v.operator?.noc||v.operator.noc==='LYNX'))
-  if(!vehicles.length)throw Error('No fleet')
+  const vehicles=(await pages('vehicles',{operator:noc,withdrawn:'false',limit:500})).filter(v=>isBus(v)&&!v.withdrawn&&(!v.operator?.noc||v.operator.noc===noc))
+  if(!vehicles.length)throw Error('No fleet');if(vehicles[0].operator?.name){registerOp(vehicles[0].operator);storeOps()}
   return vehicles.map(v=>{
    ids.set(v.slug,v.id)
    const fleet=String(v.fleet_code||v.fleet_number||''),reg=v.formatted_reg||String(v.reg||'').replace(/^([A-Z]{2}\d\d)([A-Z]{3})$/,'$1 $2')
@@ -463,7 +618,7 @@ function fleetApi(){
 const plans=new Map()
 function cachedPlan(date){
  if(!plans.has(date))try{
- const p=JSON.parse(localStorage.getItem('lynx.timetable'))
+ const p=JSON.parse(localStorage.getItem(storePrefix+'.timetable'))
  if(p?.date===date&&Date.now()-p.checked<21600000)plans.set(date,new Map(p.rows))
  }catch{}
  return plans.get(date)
@@ -473,16 +628,16 @@ function schedule(date,block){
  const cached=cachedPlan(date)
  if(cached)return cached
  return remember('schedule'+date+(block||''),21600000,async()=>{
- const trips=await pages('trips',{operator:'LYNX',date,...(block?{block}:{})})
+ const trips=await pages('trips',{operator:noc,date,...(block?{block}:{})})
  const index=new Map()
  for(const t of trips){
- if(t.operator?.noc!=='LYNX'||!/^\d+$/.test(t.id))continue
+ if(t.operator?.noc!==noc||!/^\d+$/.test(t.id))continue
  index.set(String(t.id),{trip:String(t.id),block:String(t.block??'').trim(),time:String(t.start||'').slice(0,5),line:t.service?.line_name||'',dest:t.headsign||'',code:t.ticket_machine_code||''})
  }
  if(!index.size)throw Error('No scheduled trips')
  if(!block){
  plans.set(date,index)
- try{localStorage.setItem('lynx.timetable',JSON.stringify({date,checked:Date.now(),rows:[...index]}))}catch{}
+ try{localStorage.setItem(storePrefix+'.timetable',JSON.stringify({date,checked:Date.now(),rows:[...index]}))}catch{}
  }
  return index
  })
@@ -491,7 +646,7 @@ async function lookup(path){
  const [,mode,date,key]=path.split('/')
  if(mode==='fleet'){if(date==='refresh')memory.delete('fleet');return fleetApi()}
  if(mode==='allocation'){
-  const j=await remember('alloc'+date+key,120000,async()=>(await pages('vehiclejourneys',{trip:key,date})).find(x=>x.date===date&&String(x.trip_id)===key&&isLynx(x.vehicle)&&/^\d+$/.test(x.id)))
+  const j=await remember('alloc'+date+key,120000,async()=>(await pages('vehiclejourneys',{trip:key,date})).find(x=>x.date===date&&String(x.trip_id)===key&&isBus(x.vehicle)&&/^\d+$/.test(x.id)))
   return j?{slug:j.vehicle.slug,journey:String(j.id),vehicle:[j.vehicle.fleet_code,j.vehicle.formatted_reg||j.vehicle.reg].filter(Boolean).join(' - ')||j.vehicle.slug}:{}
  }
  if(mode==='history'){
@@ -563,17 +718,17 @@ const clean=s=>s.toLowerCase().replace(/&/g,'and').replace(/hounds/g,'hound').re
 let chart,markers,me,mode=home,selected=-1,rows=[],state='Checking Bus Times…',busy=false
 const towns=[['King’s Lynn',52.754,.398],['Hunstanton',52.939,.49],['Wells',52.956,.851],['Fakenham',52.83,.85],['Wisbech',52.665,.16],['Downham Market',52.604,.378]]
 if(window.L){
-chart=L.map('map',{zoomControl:false,zoomSnap:.25,minZoom:6})
+chart=L.map('map',{zoomControl:false,zoomSnap:.25,minZoom:4})
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(chart)
 markers=L.layerGroup().addTo(chart)
 }
-function network(){chart?.fitBounds([[52.58,.11],[52.99,.97]],{paddingTopLeft:[24,70],paddingBottomRight:[46,70]})}
+function network(){if(!localLynx){if(!ukLoaded||!nationwide)ukOverview();return}chart?.fitBounds([[52.58,.11],[52.99,.97]],{paddingTopLeft:[24,70],paddingBottomRight:[46,70]})}
 function locate(){stopAuto();navigator.geolocation?.getCurrentPosition(({coords:c})=>{if(!chart)return;me?.remove();me=L.circleMarker([c.latitude,c.longitude]).addTo(chart);chart.setView(me.getLatLng(),14)},()=>alert('Location unavailable. Please allow location access.'))}
 function change(m){mode=m;input.value='';input.placeholder=m===buses?'Route, fleet, registration or block':m===fav?'Saved vehicles and routes':'Search routes or towns';results.scrollTop=0;render()}
 const blockTab=document.getElementById("blockTab");for(let m of [home,fav,buses,blockTab])m.onclick=()=>panel(m)
 input.oninput=render
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-function render(){
+function render(){if(!localLynx&&mode!==buses&&mode!==blockTab)return ukRoutes()
 for(let m of [home,fav,buses])m.classList.toggle('on',mode===m)
 let q=clean(input.value),out=''
 if(mode===buses){
@@ -585,7 +740,7 @@ if(mode===fav&&!on||!clean(n+name+via+([4,5,6].includes(i)?' Snettisham Heacham'
 out+='<div class="row '+(selected===i?'chosen':'')+'"><button class=badge style="background:'+(['#2864b5','#784bb8','#008477','#d42540','#a24c15'][i%5])+'" onclick="pick('+i+')">'+n+'</button><button class=route onclick="pick('+i+')">'+name+'<small>'+via+'</small></button><button class="star '+(on?'gold':'')+'" aria-label="Save '+n+'" aria-pressed="'+on+'" onclick="save('+i+')">'+(on?'★':'☆')+'</button></div>'
 }
 if(mode===fav)out=savedStops7()+savedList()+(out||'<div class=note>Star a route to save it here.</div>')
-if(mode===buses&&!q&&!rows.length)out='<div class=note>'+state+'<button class=back onclick="fleetPage()">View Lynx fleet →</button><small>Browse scheduled trips or explore the route map.</small><button class=back onclick="panel(home)">Show routes</button><button class=back onclick="panel(blockTab)">Show blocks</button></div>'
+if(mode===buses&&!q&&!rows.length)out='<div class=note>'+state+'<button class=back onclick="fleetPage()">Browse fleets →</button><small>Browse scheduled trips or explore the route map.</small><button class=back onclick="panel(home)">Show routes</button><button class=back onclick="panel(blockTab)">Show blocks</button></div>'
 results.innerHTML=out||'<p style="padding:16px">'+(mode===buses&&!rows.length?state:mode===fav&&!saved.length?'Star a route to save it here.':'No matches found.')+'</p>'
 }
 function save(i){saved=saved.includes(i)?saved.filter(x=>x!==i):saved.concat(i);localStorage.lynxSaved=JSON.stringify(saved);render();front()}
@@ -629,19 +784,19 @@ function removeSaved(i){if(confirm('Remove this vehicle from this device?'))sync
 function saveControl(r){return canEdit&&r.slug?(fleetSaved.some(v=>v.slug===r.slug)?'<button onclick="panel(fav)">✓ Saved</button>':'<button onclick="saveVehicle()">Save vehicle</button>'):''}
 
 const numFor=i=>i===16?'49A':number(i)
-const routeRows=i=>rows.filter(r=>i<0||(i===16?['48','49','49A']:[number(i)]).includes(r.line))
+const routeRows=i=>!localLynx?(view==='route'?rows.filter(r=>r.line===ukRoute):rows):rows.filter(r=>i<0||(i===16?['48','49','49A']:[number(i)]).includes(r.line))
 const current=()=>rows.find(r=>r.key===key)
 function layout(){chart?.invalidateSize({pan:false})}
 function clearView(){dismissBus();editing=false;serial++;key='';auto=false;selected=-1;view='list';tripStops=[];drawn?.clearLayers();detail.hidden=true;side.querySelector('article').hidden=false;results.scrollTop=0}
 function collapse(){active7('map');clearView();side.hidden=true;layout();draw()}
-function reset(){clearView();side.hidden=true;layout();network();draw()}
+function reset(){if(nationwide&&!main.hidden&&chart&&chart.getZoom()>=11&&!side.hidden)ukLoaded=true;clearView();side.hidden=true;layout();network();draw()}
 function panel(m){close6();if(main.hidden)openMap();active7(m===home?"routes":m===blockTab?"blocks":m===fav?"saved":"map");clearView();side.hidden=false;layout();change(m);draw();if(m===blockTab)loadRecords('blocks')}
 function openMap(m){close6();active7("map");document.body.classList.add('tracking');landing.hidden=true;main.hidden=false;window.scrollTo(0,0);reset();if(m)panel(m)}
 function age(t){let s=Math.max(0,Math.round((Date.now()-t)/1000));return s<60?s+'s ago':Math.floor(s/60)+' min ago'}
 function delay(r){let s=r.delay;if(!Number.isFinite(s))return 'Timing unknown';return Math.abs(s)<60?'On time':Math.round(Math.abs(s)/60)+' min '+(s<0?'early':'late')}
 function vcard(r){
 let i=rows.indexOf(r)
-return '<div class=row><button class=badge style="background:#cf203b" onclick="focusBus('+i+')">'+esc(r.line)+'</button><button class=route onclick="focusBus('+i+')">'+esc(r.dest||r.desc)+rareTag(r)+'<small>'+esc(r.vehicle)+' · '+delay(r)+'</small><small>'+esc(stopIndex[r.next]?.[0]||'Awaiting next stop')+' · '+age(r.time)+'</small></button>'+(r.block?'<button class=link onclick="blockFor('+i+')">Block<br>'+esc(r.block)+'</button>':'')+'</div>'
+return '<div class=row><button class=badge style="background:#cf203b" onclick="focusBus('+i+')">'+esc(r.line)+'</button><button class=route onclick="focusBus('+i+')">'+esc(r.dest||r.desc)+rareTag(r)+'<small>'+esc(r.vehicle)+' · '+delay(r)+'</small><small>'+esc(stopIndex[r.next]?.[0]||'Awaiting next stop')+' · '+age(r.time)+'</small></button>' +(!nationwide&&r.block?'<button class=link onclick="blockFor('+i+')">Block<br>'+esc(r.block)+'</button>':'')+'</div>'
 }
 function blockFor(i){let r=rows[i];recordDate=r.date||londonDate();loadRecords('block',r.block)}
 function pick(i){
@@ -662,6 +817,7 @@ L.circleMarker([y,x],{radius:i===next?7:3.5,color:i===next?'#68f4cd':'#e9e5ff',w
 }
 function stopsHTML(stops,next=-1){return stops.map(([code,y,x,n,t],i)=>'<div class="stop '+(i<next?'passed':i===next?'next':'')+'"><button onclick="stopAuto();chart?.setView(['+Number(y)+','+Number(x)+'],16)">'+(i===next?'NEXT · ':'')+esc(n)+'</button><time>'+esc(t||'')+'</time><a title="Stop departures" href="https://bustimes.org/stops/'+encodeURIComponent(code)+'" target=_blank>↗</a></div>').join('')}
 function showRoute(){
+if(!localLynx){results.innerHTML='<button class=back onclick="panel(home)">‹ Live routes</button><div class=boxy><h2>Route '+esc(ukRoute)+'</h2></div>'+routeRows(-1).map(vcard).join('');return}
 let i=selected,live=routeRows(i),data=shapes[numFor(i)]
 results.innerHTML='<button class=back onclick="panel(home)">‹ All routes</button><div class=boxy><h2>Route '+(i===16?'48 / 49 / 49A':number(i))+'</h2><a href="'+urls[i]+'" target=_blank>Timetable ↗</a><button onclick="pick('+i+')">Fit route</button><small>'+(live.length?live.length+' reporting':state)+'</small></div>'+watchRoute(i)+live.map(vcard).join('')+(data?'<div class=boxy>Example route · '+data[1].length+' stops<small>Stops vary by journey. Select a bus for its exact trip.</small></div>'+stopsHTML(data[1]):'')
 }
@@ -687,7 +843,7 @@ let points=tripStops.flatMap(t=>t.track?.length?t.track:t.pos?[t.pos]:[])
 paint(points,stops,k)
 let next=tripStops[k]?.name||stopIndex[r.next]?.[0]
 let scroll=results.scrollTop
-results.innerHTML='<div class=boxy><button onclick="panel(buses)">‹ Buses</button><button onclick="fitTrip()">Whole trip</button><button id=followingBtn class="'+(auto?'go':'')+'" onclick="toggleAuto()">'+(auto?'Following ✓':'Follow bus')+'</button><h2>'+esc(r.line)+' → '+esc(r.dest||r.desc)+'</h2><b>'+esc(r.vehicle)+'</b><small>'+(live?delay(r)+' · '+stamp(r.time):'Last known position · '+stamp(r.time))+'</small>'+(live?'<button class=go onclick="follow('+i+')">Next Stop Screen</button>':'')+'<button onclick="recordDate=historyBus.date||londonDate();loadRecords(\'history\')">Vehicle history</button>'+saveControl(r)+(r.block?'<button onclick="recordDate=historyBus.date||londonDate();loadRecords(\'block\',historyBus.block)">Block '+esc(r.block)+'</button>':'')+'<small>'+(live&&next?'Next · '+esc(next):'Waiting for a report')+'</small></div><div id=timeline><div class=note>'+(note||(!stops.length?'Stop list unavailable':'Journey stops · Scheduled times'))+'</div>'+stopsHTML(stops,k)+'</div>'
+results.innerHTML='<div class=boxy><button onclick="panel(buses)">‹ Buses</button><button onclick="fitTrip()">Whole trip</button><button id=followingBtn class="'+(auto?'go':'')+'" onclick="toggleAuto()">'+(auto?'Following ✓':'Follow bus')+'</button><h2>'+esc(r.line)+' → '+esc(r.dest||r.desc)+'</h2><b>'+esc(r.vehicle)+'</b><small>'+(live?delay(r)+' · '+stamp(r.time):'Last known position · '+stamp(r.time))+'</small>'+(live?'<button class=go onclick="follow('+i+')">Next Stop Screen</button>':'')+'<button onclick="recordDate=historyBus.date||londonDate();loadRecords(\'history\')">Vehicle history</button>'+saveControl(r)+(!nationwide&&r.block?'<button onclick="recordDate=historyBus.date||londonDate();loadRecords(\'block\',historyBus.block)">Block '+esc(r.block)+'</button>':'')+'<small>'+(live&&next?'Next · '+esc(next):'Waiting for a report')+'</small></div><div id=timeline><div class=note>'+(note||(!stops.length?'Stop list unavailable':'Journey stops · Scheduled times'))+'</div>'+stopsHTML(stops,k)+'</div>'
 results.scrollTop=scroll
 }
 function stopAuto(){auto=false;let b=byId('followingBtn');if(b){b.textContent='Follow bus';b.className=''}}
@@ -719,7 +875,8 @@ function pinBus(r){
    if(!action||!pin)return
    const bus=pin.bus,i=rows.findIndex(t=>t.key===bus.key)
    dismissBus()
-   if(action==='history'){
+   if(action==='company')return ukOpen(bus,'fleet')
+   if(action==='history'){if(nationwide)return ukOpen(bus,'history')
      clearView();historyBus=bus;recordDate=bus.date||londonDate();loadRecords('history')
    }else if(action==='block'){
      clearView();recordDate=bus.date||londonDate();loadRecords('block',bus.block)
@@ -732,7 +889,7 @@ function pinBus(r){
  updatePin()
  popup.setLatLng(r.point).setContent(root).openOn(chart)
 }
-function routeIndex(line){return ['48','49','49A'].includes(line)?16:urls.findIndex((u,i)=>number(i)===line)}
+function routeIndex(line){if(!localLynx)return -1;return ['48','49','49A'].includes(line)?16:urls.findIndex((u,i)=>number(i)===line)}
 function updatePin(){
  if(!pin)return
  const live=rows.find(t=>t.key===pin.bus.key),r=live||pin.bus
@@ -742,7 +899,7 @@ function updatePin(){
  root.innerHTML='<button class=linePick data-action="line"><b>'+esc(r.line)+'</b><span>'+esc(r.dest||r.desc)+rareTag(r)+'<small>'+(live?'Journey stops →':'View route →')+'</small></span></button>'+
  (r.slug?'<button class=unitPick data-action="history">'+(reg?'<b>Fleet '+esc(parts[0])+'</b><span class=plate>'+esc(reg)+'</span>':esc(r.vehicle||'Vehicle'))+'<span>History →</span></button>':'')+
  '<div class=busMeta><div><strong class="'+(!live||!Number.isFinite(r.delay)||Math.abs(r.delay)>=60?'warn':'')+'">'+(live?delay(r):'Last known position')+'</strong><span data-age>'+age(r.time)+'</span></div>'+(live&&next?'<small>Next stop</small>'+esc(next):'Reported '+stamp(r.time))+'</div>'+
- '<div class=quick>'+(r.block?'<button data-action="block">Block '+esc(r.block)+'</button>':'')+(live?'<button data-action="screen">Next Stop Screen</button>':'')+(routeIndex(r.line)>=0?'<button data-action="route">Route</button>':'')+'</div>'
+ '<div class=quick>'+(nationwide?'<button data-action="company">Company fleet →</button>':'')+(!nationwide&&r.block?'<button data-action="block">Block '+esc(r.block)+'</button>':'')+(live?'<button data-action="screen">Next Stop Screen</button>':'')+(routeIndex(r.line)>=0?'<button data-action="route">Route</button>':'')+'</div>'
  if(focus)root.querySelector('[data-action="'+focus+'"]')?.focus({preventScroll:true})
  if(live)markPin(live,true)
  if(pin.popup.isOpen()){
@@ -759,7 +916,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')dismissBus()})
 function draw(){
 let list=routeRows(selected)
 info.className=list.length?'ok':''
-info.innerHTML=(!chart?'Map unavailable':list.length?list.length+' Lynx bus'+(list.length===1?'':'es'):rows.length?'No buses on this route':state)+'<small>'+(busy?'Updating…':lastUpdate?'Checked '+stamp(lastUpdate)+' · Bus Times':'Bus Times')+'</small>'
+info.innerHTML=(!chart?'Map unavailable':list.length?list.length+' '+esc(opName())+' bus'+(list.length===1?'':'es'):rows.length?'No buses on this route':state)+'<small>'+(busy?'Updating…':lastUpdate?'Checked '+stamp(lastUpdate)+' · Bus Times':'Bus Times')+'</small>'
 if(!chart)return
 markers.clearLayers()
 for(let r of list){
@@ -771,6 +928,7 @@ if(auto&&current()&&!pin)chart.panTo(current().point,{animate:false})
 updatePin()
 }
 async function loadRecords(type,num=''){editing=false;
+if(nationwide&&type==='history')return ukOpen(historyBus,'history')
 if(type==='history')return vehiclePage(historyBus,recordDate||londonDate())
 let rev=++serial;view=type;activeBlock=String(num);recordDate=recordDate||londonDate();selectPanel();auto=false
 results.scrollTop=0;records=[];err='Loading…';showRecords()
@@ -817,8 +975,8 @@ function blockTools(all){
 function showRecords(){
 let type=view,h=type==='history',all=type==='blocks',list=records.slice()
 let manual=localBlocks.filter(t=>t.date===recordDate)
-let url='https://bustimes.org/'+(h?'vehicles/'+historyBus.slug:'operators/lynx/blocks'+(all?'':'/'+encodeURIComponent(activeBlock)))+'?date='+recordDate
-let top='<div class=boxy><button onclick="panel(buses)">‹ Buses</button>'+(all?'':'<button onclick="loadRecords(\'blocks\')">All blocks</button>')+(current()?'<button onclick="focusBus(rows.indexOf(current()))">Back to bus</button>':'')+'<h2>'+esc(h?historyBus.vehicle:all?'Lynx blocks':'Block '+activeBlock)+'</h2><input aria-label="Service date" type=date value="'+recordDate+'" onchange="if(this.value){recordDate=this.value;loadRecords(view,activeBlock)}"> <a target=_blank href="'+url+'">Bus Times ↗</a>'+(h||!canEdit?'':'<button class=go onclick="addEntry()">+ Add trip</button>')+'<small>'+esc(err|| (all?'Choose a block to see its trips.':h?'Recorded journeys · select a block for its schedule.':'Scheduled trips · vehicle shown where reported.'))+'</small></div>'
+let url='https://bustimes.org/'+(h?'vehicles/'+historyBus.slug:'operators/'+opSlug()+'/blocks'+(all?'':'/'+encodeURIComponent(activeBlock)))+'?date='+recordDate
+let top='<div class=boxy><button onclick="panel(buses)">‹ Buses</button>'+(all?'':'<button onclick="loadRecords(\'blocks\')">All blocks</button>')+(current()?'<button onclick="focusBus(rows.indexOf(current()))">Back to bus</button>':'')+'<h2>'+esc(h?historyBus.vehicle:all?opName()+' blocks':'Block '+activeBlock)+'</h2><input aria-label="Service date" type=date value="'+recordDate+'" onchange="if(this.value){recordDate=this.value;loadRecords(view,activeBlock)}"> <a target=_blank href="'+url+'">Bus Times ↗</a>'+(h||!canEdit?'':'<button class=go onclick="addEntry()">+ Add trip</button>')+'<small>'+esc(err|| (all?'Choose a block to see its trips.':h?'Recorded journeys · select a block for its schedule.':'Scheduled trips · vehicle shown where reported.'))+'</small></div>'
 if(!h)top+=blockTools(all)
 if(all){
 for(const item of blockHints(recordDate)){
@@ -836,7 +994,7 @@ if(!h&&!list.length)list.push(...blockHints(recordDate).filter(t=>t.block===acti
 if(!h)list.push(...manual.filter(t=>t.block===activeBlock))
 list.sort((a,b)=>a.time.localeCompare(b.time))
 results.innerHTML=top+list.map(t=>{
-let vehicleLink=/^lynx-[a-z0-9-]+$/.test(t.slug||'')?'<a class=link href="#vehicle/'+t.slug+'/'+recordDate+(t.journey&&/^\d+$/.test(t.journey)?'/'+t.journey:'')+'">'+esc(t.vehicle||'History')+'</a>':''
+let vehicleLink=/^[a-z0-9_-]+$/.test(t.slug||'')?'<a class=link href="#vehicle/'+t.slug+'/'+recordDate+(t.journey&&/^\d+$/.test(t.journey)?'/'+t.journey:'')+'">'+esc(t.vehicle||'History')+'</a>':''
 if(!vehicleLink&&/^\d+$/.test(t.trip)&&recordDate<=londonDate())vehicleLink='<button class=link data-trip="'+t.trip+'" onclick="findAllocation(this)">Find vehicle</button>'
 let live=rows.find(r=>r.date===recordDate&&(t.journey&&String(r.journey)===t.journey||t.trip&&String(r.trip)===t.trip))
 let href=t.journey?'https://bustimes.org/map#journey='+t.journey:t.trip?'https://bustimes.org/trips/'+t.trip:''
@@ -857,21 +1015,24 @@ if(uid)byId('removeEntry').onclick=()=>{if(confirm('Delete this manual trip?'))c
 }
 async function refresh(){
 if(busy)return
+if(nationwide&&!ukArea()){rows=[];ukLast='';state='Zoom in to see live buses';front();draw();if(view==='list')render();return}
+ukLast=ukArea()
 busy=true;info.textContent="Updating…"
 try{
 let res=await trackerFetch('/positions',{cache:'no-store',signal:AbortSignal.timeout(15000)})
 if(!res.ok)throw Error(String(res.status))
 let data=await res.json()
 rows=data.filter(r=>Date.now()-r.time<300000&&r.time<Date.now()+60000)
+if(!localLynx&&!nationwide&&ukAuto&&rows.length){ukAuto=false;if(!main.hidden)ukOverview()}
 lastUpdate=Date.now()
 const newest=data.reduce((n,r)=>Math.max(n,r.time),0)
-state=!newest?'BusTimes returned no Lynx positions':newest>lastUpdate+60000?'Report times are ahead of your device clock':'Last Lynx position received '+age(newest)
+state=!newest?'No positions reported':newest>lastUpdate+60000?'Report times are ahead of your device clock':'Last bus position received '+age(newest)
 }catch(e){rows=rows.filter(r=>Date.now()-r.time<300000);state=e.message==='429'?'BusTimes rate limit · retrying automatically':'Live positions unavailable · retrying automatically'}
 busy=false;updateWatch();front();if(byId("fleetGrid"))fleetRows6();updateBoard();draw();if(['blocks','block'].includes(view)&&!editing&&!results.contains(document.activeElement))showRecords();if(view==='list')render();if(view==='route')showRoute();if(view==='bus')journey()
 }
 const stopIndex={"2900K13141": ["King’s Lynn Transport Interchange (Stand E)", [0, 4, 5, 6, 13]], "2900K1374": ["King’s Lynn, adj Kettlewell Lane", [0, 4, 6, 10, 11, 16]], "2900K1372": ["King’s Lynn, adj Highgate School", [0, 4, 6, 10, 11, 16]], "2900K1359": ["King’s Lynn, opp King Edward VII School", [0, 4, 6, 10, 11, 16]], "2900K1315": ["Gaywood, adj Tesco", [0, 4, 6, 10, 11, 16]], "2900K13128": ["King’s Lynn, adj Health Centre", [0, 4, 10, 11, 16]], "2900K13130": ["King’s Lynn, adj Kent Road", [0, 4, 10, 11, 16]], "2900K13132": ["King’s Lynn, adj Queensway", [0, 4, 10, 11, 14, 16, 17]], "2900K13119": ["King’s Lynn, adj Elvington Road", [0, 4, 10, 16, 17]], "2900K13120": ["Queen Elizabeth Hospital, adj Travel Hub", [0, 4, 10, 13, 16]], "2900K1375": ["King’s Lynn, opp Austin Fields", [0, 5, 6, 13]], "2900K13157": ["King’s Lynn, opp Retail Park", [0, 5, 6, 13]], "2900K13310": ["King’s Lynn, opp Hamburg Way", [0, 5, 6, 13]], "2900K131101": ["King’s Lynn, adj St James Medical Practice", [0, 5, 6, 13]], "2900W4604": ["South Wootton, adj Nursery Lane", [0, 5, 6, 13]], "2900W4634": ["South Wootton, adj Castle Rising Road", [0, 6, 13]], "2900W4632": ["South Wootton, adj Deas Road", [0, 6, 13]], "2900W4602": ["South Wootton, opp Langley Road", [0, 6, 13]], "2900W4601": ["South Wootton, opp Sandy Lane", [0, 6, 13]], "2900W46104": ["South Wootton, opp Castle Reach", [0, 6, 13]], "2900W46102": ["South Wootton, opp Knight's Hill", [0, 6, 13]], "2900H282": ["Hillington, adj Ffolkes Arms", [0, 16]], "2900F105": ["Flitcham, adj Amner Road", [0]], "2900A102": ["Anmer, adj Crossroads north", [0]], "2900B3013": ["Bircham, opp Country Stores", [0, 3]], "2900B307": ["Great Bircham, adj Bircham Road", [0, 3]], "2900B3011": ["Bircham Tofts, adj Stocks Close", [0, 3]], "2900B308": ["Bircham Tofts, opp Church Lane", [0]], "2900B304": ["Bircham Newton, adj CITB", [0, 3]], "2900D103": ["Bircham Newton, adj turn", [0, 3]], "2900D1014": ["Docking Crossroads (W-bound)", [0]], "2900D1011": ["Docking, opp Fakenham Road", [0]], "2900D105": ["Docking, opp King William", [0, 21, 22]], "2900D108": ["Docking, opp Village Hall", [0, 21, 22]], "2900D1017": ["Docking, opp nursery", [0]], "2900S1211": ["Sedgeford, opp Pump Cottages", [0, 21, 22]], "2900S123": ["Sedgeford, opp Docking Road", [0, 21, 22]], "2900S121": ["Sedgeford, adj The King William IV Country Inn", [0, 21, 22]], "2900H1125": ["Heacham, opp Broadway", [0]], "2900H113": ["Heacham, opp Norfolk Lavender", [0, 5]], "2900H5310": ["Hunstanton, adj Redgate Hill", [0, 4, 5, 6]], "2900H533": ["Hunstanton, opp Tesco", [0, 4, 5, 6]], "2900H536": ["Hunstanton, adj Smithdon High School", [0, 3, 4, 6]], "2900H5316": ["Hunstanton Travel Hub (Drop-off)", [0, 1, 2, 4, 5]], "2900H5315": ["Hunstanton Travel Hub (Stand A)", [0, 4, 5, 6]], "2900H532": ["Hunstanton, adj Tesco", [0, 1, 2, 4, 5, 6]], "2900H5311": ["Hunstanton, opp Redgate Hill", [0, 1, 2, 4, 5, 6]], "2900H115": ["Heacham, adj Norfolk Lavender", [0, 3, 5]], "2900S124": ["Sedgeford, opp The King William IV Country Inn", [0, 3, 21, 22]], "2900S122": ["Sedgeford, adj Docking Road", [0, 3, 21, 22]], "2900S1210": ["Sedgeford, adj Pump Cottages", [0, 3, 21, 22]], "2900D109": ["Docking, adj Village Hall", [0, 3, 21, 22]], "2900D101": ["Docking, adj King William", [0, 3, 21, 22]], "2900D106": ["Docking, adj Fakenham Road", [0, 3]], "2900D1012": ["Docking Crossroads (S-bound)", [0, 3]], "2900B309": ["Bircham Newton, opp CITB", [0, 3]], "2900B303": ["Bircham Tofts, adj Church Lane", [0, 3]], "2900B3012": ["Bircham Tofts, opp Stocks Close", [0, 3]], "2900B301": ["Great Bircham, adj Bircham Road", [0, 3]], "2900B3014": ["Bircham, adj Country Stores", [0, 3]], "2900A103": ["Anmer, adj Crossroads south", [0, 3]], "2900F106": ["Flitcham, opp Amner Road", [0, 3]], "2900H284": ["Hillington, opp Ffolkes Arms", [0, 3, 16]], "2900K1348": ["King’s Lynn, opp Elvington Road", [0, 4, 10, 16, 17]], "2900K13131": ["King’s Lynn, opp Queensway", [0, 4, 10, 11, 16]], "2900K13129": ["King’s Lynn, opp Health Centre", [0, 4, 10, 11, 16]], "2900K1350": ["Gaywood, opp Tesco", [0, 4, 10, 11, 12, 16]], "2900K1371": ["King’s Lynn, adj The Woolpack", [0, 4, 10, 11, 12, 16]], "2900K1373": ["King’s Lynn, adj St Katherines Court", [0, 4, 10, 11, 12, 16]], "2900K132": ["King’s Lynn Transport Interchange (Stand A)", [0, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19]], "2900H5314": ["Hunstanton Travel Hub (Stand B)", [1, 2, 6]], "2900H5320": ["Hunstanton, opp Lavender Chase", [1, 4]], "2900H5318": ["Hunstanton, opp Park Road", [1]], "2900H5344": ["Hunstanton, adj Medical Practice", [1]], "2900H5333": ["Hunstanton, opp Yarrow Drive", [1]], "2900H5331": ["Hunstanton, opp Lighthouse Close", [1, 2, 6]], "2900H5335": ["Hunstanton, adj Lincoln Square", [1, 2, 6]], "2900R092": ["Ringstead, opp The  Gin Trap Inn", [2]], "2900R099": ["Ringstead, opp Holme Road", [2]], "2900H525": ["Old Hunstanton, opp Waterworks Road", [2, 6]], "2900H522": ["Old Hunstanton, adj Post Office", [2, 6]], "2900D1019": ["Docking, adj Primary & Nursery School", [3]], "2900C103": ["Castle Rising, opp Mill House Turn", [4, 5, 6]], "2900S0511": ["Sandringham, adj Social Club", [4, 6]], "2900S0515": ["Sandringham - A149 only, opp Cats Bottom Cottages", [4, 6]], "2900S054": ["Sandringham, adj Edinburgh Plantation", [4, 6]], "2900D057": ["Dersingham, opp Manor Road", [4, 6, 21]], "2900D10": ["Dersingham, adj Hipkin Road", [4]], "2900D120": ["Dersingham, adj Viceroy Close", [4]], "2900D12": ["Dersingham, nr Station Road", [4]], "2900D05112": ["Dersingham, adj Pansey Drive", [4]], "2900D058": ["Dersingham, adj Thaxters", [4, 5, 6, 21]], "2900I036": ["Ingoldisthorpe, adj Ingoldsby Avenue", [4, 5, 6, 21]], "2900I033": ["Ingoldisthorpe, opp Pond", [4, 5, 6, 21]], "2900I031": ["Ingoldisthorpe, adj Coaly Lane", [4, 5, 6, 21]], "2900S294": ["Snettisham, adj Station Road", [4, 5, 6, 22]], "2900S2931": ["Snettisham, adj Strickland Avenue", [4, 5, 6, 22]], "2900S292": ["Snettisham, adj Grapes", [4, 5, 6, 22]], "2900H1120": ["Heacham, adj Bottom Farm", [4, 5, 6, 22]], "2900H1119": ["Heacham, opp Collingwood Close", [4, 5, 6, 22]], "2900H117": ["Heacham, opp Fenside", [4, 5, 6]], "2900H1116": ["Heacham, opp Fengate", [4, 5, 6]], "2900H114": ["Heacham, adj Jennings Close", [4, 5, 6]], "2900H1145": ["Heacham, opp College Drive", [4, 5, 6]], "2900H1114": ["Heacham Poplar Avenue (N-bound)", [4, 5, 6, 22]], "2900H1113": ["Heacham, opp Fox & Hound", [4, 5, 6, 22]], "2900H02021": ["Heacham, opp High Street", [4, 5, 6]], "2900H1124": ["Heacham, opp Church Lane", [4, 6]], "2900H1110": ["Heacham, opp Manor Road", [4, 6]], "2900H5339": ["Hunstanton, adj Phillips Chase", [4]], "2900H5325": ["Hunstanton, opp Tudor Crescent", [4]], "2900H5324": ["Hunstanton No 14 (os)", [4]], "2900H5322": ["Hunstanton, adj Manor Park", [4]], "2900H5327": ["Hunstanton, adj Holiday Camp", [4]], "2900H5340": ["Hunstanton, opp Searles", [4]], "2900H5323": ["Hunstanton, opp Manor Park", [4]], "2900H53241": ["Hunstanton No 7 (os)", [4]], "2900H5326": ["Hunstanton, adj Tudor Crescent", [4]], "2900H5338": ["Hunstanton, opp Phillips Chase", [4]], "2900H119": ["Heacham, adj Manor Road", [4, 5, 6]], "2900H1123": ["Heacham, adj Church Lane", [4, 5, 6]], "2900H5321": ["Hunstanton, adj Lavender Chase", [4]], "2900H0102": ["Heacham, adj High Street", [4, 5, 6]], "2900H1112": ["Heacham, adj Fox & Hound", [4, 5, 6, 22]], "2900H1115": ["Heacham Poplar Avenue (S-bound)", [4, 5, 6, 22]], "2900H1144": ["Heacham, adj College Drive", [4, 5, 6]], "2900H118": ["Heacham, opp Jennings Close", [4, 5, 6]], "2900H1117": ["Heacham, adj Fengate", [4, 5, 6]], "2900H1170": ["Heacham, adj Fenside", [4, 5, 6]], "2900H1118": ["Heacham, adj Collingwood Close", [4, 5, 6, 22]], "2900H1121": ["Heacham, opp Bottom Farm", [4, 5, 6, 22]], "2900S293": ["Snettisham, opp Grapes", [4, 5, 6, 22]], "2900S2932": ["Snettisham, opp Strickland Avenue", [4, 5, 6]], "2900S295": ["Snettisham, opp Station Road", [4, 5, 6, 22]], "2900I032": ["Ingoldisthorpe, opp Coaly Lane", [4, 5, 6, 21]], "2900I034": ["Ingoldisthorpe, adj Pond", [4, 5, 6, 21]], "2900I035": ["Ingoldisthorpe, opp Ingoldsby Avenue", [4, 5, 6, 21]], "2900D055": ["Dersingham, opp Thaxters", [4, 5, 6, 21]], "2900D0513": ["Dersingham, opp Bank Road", [4, 6, 21]], "2900D05111": ["Dersingham, opp Pansey Drive", [4]], "2900D14": ["Dersingham, adj Station Road", [4]], "2900D1201": ["Dersingham, opp Viceroy Close", [4]], "2900D11": ["Dersingham, opp Hipkin Road", [4]], "2900D056": ["Dersingham, adj Manor Road", [4, 6, 21]], "2900S055": ["Sandringham, opp Edinburgh Plantation", [4, 6]], "2900S0514": ["Sandringham - A149 only, adj Cats Bottom Cottages", [4, 6]], "2900S058": ["Sandringham, opp Social Club", [4, 6]], "2900C102": ["Castle Rising, adj Mill House Turn", [4, 5, 6]], "2900K1322": ["King’s Lynn, adj Railway Station", [4, 6, 7, 8, 9, 10, 14, 18, 19]], "2900K13311": ["King’s Lynn, opp Bergen Way", [5, 6, 13]], "2900W4611": ["South Wootton, opp Oak Avenue", [5]], "2900W4612": ["South Wootton, adj Priory Lane", [5]], "2900C105": ["Castle Rising, adj Graywood House", [5]], "2900C101": ["Castle Rising, adj Church Lane", [5]], "2900C109": ["Castle Rising, adj Church Crofts", [5]], "2900S0513": ["Sandringham, adj Village Sign", [5]], "2900S0601": ["West Newton, adj Caravan Site", [5]], "2900S0603": ["West Newton, opp Victoria Cottages", [5]], "2900S053": ["West Newton, adj Stores", [5]], "2900S0516": ["Sandringham House, opp Kings Avenue", [5]], "2900S051": ["Sandringham, adj Norwich Gates", [5]], "2900S057": ["Sandringham, adj Visitor Centre", [5]], "2900D059": ["Dersingham, adj Feathers", [5]], "2900D0530": ["Dersingham, opp Church Lane", [5]], "2900D0515": ["Dersingham, opp Kings Croft", [5]], "2900D0512": ["Dersingham, adj Clayton Close", [5]], "2900H1010": ["Heacham, opp Nourse Drive", [5, 22]], "2900H11": ["Heacham, opp Ringstead Road", [5, 22]], "2900H111": ["Heacham, adj Nourse Drive", [5]], "2900D0511": ["Dersingham, opp Clayton Close", [5]], "2900D0518": ["Dersingham, adj Kings Croft", [5]], "2900D0531": ["Dersingham, adj Church Lane", [5]], "2900D0510": ["Dersingham, opp Feathers", [5]], "2900S0510": ["Sandringham, opp Norwich Gates", [5]], "2900S0517": ["Sandringham House, adj Kings Avenue", [5]], "2900S059": ["West Newton, opp Stores", [5]], "2900S0604": ["West Newton, adj Victoria Cottages", [5]], "2900S0602": ["West Newton, opp Caravan Site", [5]], "2900S0512": ["Sandringham, opp Village Sign", [5]], "2900C104": ["Castle Rising, opp Church Lane", [5]], "2900C106": ["Castle Rising, opp Graywood House", [5]], "2900W4613": ["South Wootton, opp Priory Lane", [5]], "2900W4610": ["South Wootton, adj Oak Avenue", [5, 12]], "2900W4605": ["South Wootton, opp Nursery Lane", [5, 6, 13]], "2900K131102": ["King’s Lynn, opp St James Medical Practice", [5, 6, 13]], "2900W4606": ["King’s Lynn, adj Hamburg Way", [5, 6, 13]], "2900K13312": ["King’s Lynn, adj Bergen Way", [5, 6, 13]], "2900K13202": ["King’s Lynn, adj Retail Park", [5, 6, 13]], "2900K1311": ["King’s Lynn, adj Austin Fields", [5, 6, 13]], "2900K1390": ["King’s Lynn, opp Lavender Road", [6]], "2900K1392": ["King’s Lynn, opp Rosebery Avenue", [6]], "2900K1394": ["King’s Lynn, adj Beulah Street", [6]], "2900K1396": ["King’s Lynn, adj Marsh Lane", [6]], "2900K1397": ["King’s Lynn, adj Mill Lane", [6]], "2900K1399": ["King’s Lynn, adj Empire Avenue", [6]], "2900W461": ["South Wootton, adj Orb & Spectre", [6]], "2900D0514": ["Dersingham, adj Bank Road", [6, 21]], "2900H5334": ["Hunstanton, opp Lincoln Square", [6]], "2900H5330": ["Hunstanton, adj Lighthouse Close", [6]], "2900H523": ["Old Hunstanton, opp Post Office", [6]], "2900H524": ["Old Hunstanton, adj Waterworks Road", [6]], "2900H383": ["Holme next the Sea, adj Beach Road", [6]], "2900H382": ["Holme next the Sea, adj Peddars Way", [6]], "2900T109": ["Thornham, adj Drove Orchards", [6]], "2900T119": ["Thornham Deli (opp)", [6]], "2900T111": ["Thornham, adj The Orange Tree", [6]], "2900T112": ["Thornham, adj Green Lane", [6]], "2900T117": ["Thornham, opp Castle Cottages", [6]], "2900T232": ["RSPB Titchwell Marsh (adj)", [6]], "2900T231": ["Titchwell, adj Lark Cottage", [6]], "2900B437": ["Brancaster, opp The Ship", [6]], "2900B4316": ["Brancaster, opp Saxon Field", [6]], "2900B4310": ["Brancaster Staithe, opp Jolly Sailors", [6]], "2900B4314": ["Brancaster Staithe, adj The White Horse", [6]], "2900B438": ["Burnham Deepdale, opp Dalegate Market", [6]], "2900B655": ["Burnham Market, adj Church Walk", [6, 21, 22]], "2900B627": ["Burnham Market, opp green", [6, 21, 22]], "2900B622": ["Burnham Market, adj Bellamys Lane", [6, 21, 22]], "2900B629": ["Burnham Market, adj Friars Lane", [6, 21, 22]], "2900B646": ["Burnham Overy Staithe, opp Ostrich House", [6]], "2900B644": ["Burnham Overy Staithe, opp Hero", [6]], "2900H367": ["Holkham, opp The Victoria", [6, 21, 22]], "2900W5716": ["Wells-next-the-Sea, adj Mainsail Yard", [6]], "2900W5713": ["Wells-next-the-Sea, adj Quay", [6]], "2900W100": ["Wells-next-the-Sea, adj Northfield Lane", [6]], "2900W5710": ["Wells-next-the-Sea, adj Co-op", [6, 21, 22]], "2900W5721": ["Wells-next-the-Sea, opp Church Plain", [6, 21, 22]], "2900W5718": ["Wells-next-the-Sea, adj Mill Road", [6, 21, 22]], "2900W5712": ["Wells-next-the-Sea, opp The Buttlands", [6, 21, 22]], "2900W5715": ["Wells-next-the-Sea, opp Grove Road", [6]], "2900W103": ["Warham Road (adj)", [6]], "2900W311": ["Wighton, adj High Street", [6]], "2900W317": ["Wighton, adj Buddell's Lane", [6]], "2900W052": ["Little Walsingham, adj school", [6]], "2900W051": ["Little Walsingham, adj The Bull", [6]], "2900B087": ["Houghton St Giles, opp Fakenham Road", [6]], "2900B082": ["East Barsham, adj Water Lane", [6]], "2900F0121": ["Fakenham, adj Toll Bar", [6, 16]], "2900F01281": ["Fakenham, adj Howland Close", [6, 16]], "2900F011": ["Fakenham Oak Street (Stand A)", [6, 16]], "2900F0128": ["Fakenham, opp Howland Close", [6, 16]], "2900F0126": ["Fakenham, opp Toll Bar", [6, 16]], "2900B088": ["East Barsham, opp Water Lane", [6]], "2900B089": ["Houghton St Giles, adj Fakenham Road", [6]], "2900W057": ["Little Walsingham, opp The Bull", [6]], "2900W058": ["Little Walsingham, opp school", [6]], "2900W310": ["Wighton, opp Buddell's Lane", [6]], "2900W315": ["Wighton, opp High Street", [6]], "2900W105": ["Warham Road (opp)", [6]], "2900W5714": ["Wells-next-the-Sea, adj Grove Road", [6]], "2900W5711": ["Wells-next-the-Sea, opp Co-op", [6]], "2900W571": ["Wells-next-the-Sea, adj The Buttlands", [6]], "2900W5717": ["Wells-next-the-Sea, opp Park Road", [6]], "2900W1001": ["Wells-next-the-Sea, opp Northfield Lane", [6]], "2900W574": ["Wells-next-the-Sea, opp Quay", [6]], "2900W5719": ["Wells-next-the-Sea, opp Mainsail Yard", [6]], "2900H365": ["Holkham, adj The Victoria", [6, 21, 22]], "2900B641": ["Burnham Overy Staithe, adj Hero", [6]], "2900B643": ["Burnham Overy Staithe, adj Ostrich House", [6]], "2900H377": ["Holkham, adj Model Farm", [6, 21, 22]], "2900H380": ["Holkham, opp Peterstone Cottages", [6, 21, 22]], "2900B624": ["Burnham Market, opp Friars Lane", [6, 21, 22]], "2900B628": ["Burnham Market, adj All Saints Church", [6, 21, 22]], "2900B625": ["Burnham Market, adj green", [6, 21, 22]], "2900B656": ["Burnham Market, opp Church Walk", [6, 21, 22]], "2900B432": ["Burnham Deepdale, adj Dalegate Market", [6]], "2900B4315": ["Brancaster Staithe, opp The White Horse", [6]], "2900B436": ["Brancaster Staithe, adj Jolly Sailors", [6]], "2900B4317": ["Brancaster, adj Saxon Field", [6]], "2900B431": ["Brancaster, adj The Ship", [6]], "2900T233": ["Titchwell, opp Lark Cottage", [6]], "2900T234": ["RSPB Titchwell Marsh (opp)", [6]], "2900T118": ["Thornham, adj Castle Cottages", [6]], "2900T113": ["Thornham, adj Choseley Road", [6]], "2900T114": ["Thornham, opp The Orange Tree", [6]], "2900T120": ["Thornham Deli (adj)", [6]], "2900T110": ["Thornham, opp Drove Orchards", [6]], "2900H381": ["Holme next the Sea, opp Peddars Way", [6]], "2900H384": ["Holme next the Sea, opp Beach Road", [6]], "2900W46101": ["South Wootton, adj Knight's Hill", [6, 13]], "2900W46103": ["South Wootton, adj Castle Reach", [6, 13]], "2900W463": ["South Wootton, adj Sandy Lane", [6, 13]], "2900W4603": ["South Wootton, adj Langley Road", [6, 13]], "2900W4631": ["South Wootton, opp Deas Road", [6, 13]], "2900K13142": ["King’s Lynn Transport Interchange (Stand F)", [7, 8, 9, 14, 16, 18, 19]], "2900K13134": ["King’s Lynn, opp Southgate Street", [7, 8, 9]], "2900K13200": ["King’s Lynn, adj Cemetery Lodge", [7, 8, 9]], "2900K1358": ["King’s Lynn, opp Hardwick Tesco", [7, 8, 9]], "2900W343": ["West Winch, opp Esso Garage", [7, 9]], "2900W3422": ["West Winch, adj The Winch", [7, 9]], "2900W3420": ["West Winch, adj Mill Lane", [7, 9]], "2900W3419": ["West Winch, adj Rectory Lane", [7, 9]], "2900W3424": ["West Winch, adj Chequers Lane", [7, 8, 9]], "2900W349": ["West Winch, opp Gravelhill Lane", [7, 9]], "2900W351": ["West Winch, opp Garage Lane", [7, 9]], "2900W3414": ["Setchey, opp Old Church Layby", [7, 9]], "2900S3415": ["Setchey, adj Old Garage Layby", [7, 9]], "2900T300": ["Tottenhill, opp Stoke Road", [7, 9]], "2900T291": ["Tottenhill, adj Dray & Horses", [7]], "2900R212": ["Runcton Holme, opp School Road", [7]], "2900S514": ["Stow Bridge Road (adj)", [7]], "2900W3211": ["Wimbotsham, opp Church Road", [7]], "2900W118": ["Watlington, adj Mill Road", [7]], "2900W114": ["Watlington, opp Telephone Exchange", [7]], "2900W113": ["Watlington, adj Thieves Bridge Road", [7]], "2900R213": ["Runcton Holme, opp Common Road", [7]], "2900S516": ["Stowbridge, adj Bus Shelter", [7]], "2900W325": ["Wimbotsham, opp Layby", [7]], "2900W328": ["Wimbotsham, adj Honey Hill", [7]], "2900D1728": ["Downham Market, opp Low Road", [7]], "2900D1729": ["Downham Market, adj The Firs", [7]], "2900D1732": ["Downham Market, opp The Cock", [7]], "2900D1770": ["Downham Market, opp Pine Close", [7]], "2900D1772": ["Downham Market, adj Grimshoe Road", [7]], "2900D1759": ["Downham Market, adj Gallow Drive", [7]], "2900D1760": ["Downham Market, adj Kingfisher Road", [7]], "2900D179": ["Downham Market, opp Gallow Drive", [7]], "2900D1718": ["Downham Market, adj Pine Close", [7]], "2900D171": ["Downham Market Morrisons", [7]], "2900D1717": ["Downham Market, adj Court House", [7]], "2900D1738": ["Downham Market, adj Tesco Superstore", [7, 20]], "2900D1719": ["Downham Market Trafalgar Road (o/s 3)", [7]], "2900D1711": ["Downham Market, adj Victory Road", [7]], "2900D1764": ["Downham Market, adj High Hatters Close", [7]], "2900D1721": ["Downham Market, opp Churchill Way", [7]], "2900D1715": ["Downham Market, adj Finsbury Close", [7]], "2900D1723": ["Downham Market, adj Belsize Close", [7]], "2900D1763": ["Downham Market, nr Harebell Road", [7]], "2900D1761": ["Downham Market, opp Sorrel Way", [7]], "2900D1739": ["Downham Market, adj Palmer Way", [7]], "2900D023": ["Denver, adj Church Of St Mary", [7]], "2900F125": ["Fordham, opp Turn", [7]], "2900H275": ["Hilgay, opp Bus Shelter", [7]], "2900H278": ["Hilgay, adj War Memorial", [7]], "2900H276": ["Hilgay, opp Foresters Avenue", [7]], "2900H272": ["Ten Mile Bank, opp Station Road", [7]], "2900H273": ["Ten Mile Bank, adj Steven's Crescent", [7]], "2900S337": ["Southery, opp Primary School", [7]], "2900S336": ["Southery, opp Old White Bell", [7]], "2900S3314": ["Southery, adj Post box", [7]], "2900S3311": ["Southery Lynn Road (opp 58)", [7]], "2900H274": ["Hilgay, adj Foresters Avenue", [7]], "2900H279": ["Hilgay, opp War Memorial", [7]], "2900H277": ["Hilgay, adj Bus Shelter", [7]], "2900F124": ["Fordham, adj Turn", [7]], "2900D021": ["Denver, opp Church Of St Mary", [7]], "2900D1735": ["Downham Market, adj Park Lane", [7]], "2900D1740": ["Downham Market, adj Palmer Way", [7]], "2900D1762": ["Downham Market, adj Sorrel Way", [7]], "2900D1771": ["Downham Market, adj green", [7]], "2900D1713": ["Downham Market, opp Belsize Close", [7]], "2900D1765": ["Downham Market, opp High Hatters Close", [7]], "2900D1734": ["Downham Market, opp Victory Road", [7]], "2900D1720": ["Downham Market Trafalgar Road (o/s 4)", [7]], "2900D172": ["Downham Market Car Park", [7, 20]], "2900D1731": ["Downham Market, adj The Cock", [7]], "2900D1730": ["Downham Market, opp Civray Avenue", [7]], "2900D1768": ["Downham Market, opp The Firs", [7]], "2900D1727": ["Downham Market, adj Low Road", [7]], "2900W3210": ["Wimbotsham, adj Church Road", [7]], "2900S518": ["Stow Bridge Road (opp)", [7]], "2900R214": ["Runcton Holme, adj School Road", [7]], "2900T293": ["Tottenhill, opp Dray & Horses", [7]], "2900W327": ["Wimbotsham, opp Honey Hill", [7]], "2900W324": ["Wimbotsham, adj Layby", [7]], "2900S513": ["Stowbridge, opp Bus Shelter", [7]], "2900R211": ["Runcton Holme, adj Common Road", [7]], "2900W116": ["Watlington, opp Thieves Bridge Road", [7]], "2900W111": ["Watlington, adj Telephone Exchange", [7]], "2900W119": ["Watlington, opp Mill Road", [7]], "2900T299": ["Tottenhill, adj Stoke Road", [7, 9]], "2900W3412": ["Setchey, opp Old Garage Layby", [7, 9]], "2900W342": ["Setchey, adj Old Church Layby", [7, 9]], "2900W350": ["West Winch, adj Garage Lane", [7, 9]], "2900W348": ["West Winch, adj Gravelhill Lane", [7, 9]], "2900W3425": ["West Winch, opp Chequers Lane", [7, 9]], "2900W341": ["West Winch, opp Rectory Lane", [7, 9]], "2900W3410": ["West Winch, opp Mill Lane", [7, 8, 9]], "2900W3421": ["West Winch, opp The Winch", [7, 8, 9]], "2900R203": ["West Winch, adj Esso Garage", [7, 8, 9]], "2900K1337": ["King’s Lynn, adj Hardwick Tesco", [7, 8, 9, 13]], "2900K13137": ["King’s Lynn, adj McDonalds layby", [7, 8, 9]], "2900K13201": ["King’s Lynn, opp Cemetery Lodge", [7, 8, 9]], "2900K13133": ["King’s Lynn, adj Southgate Street", [7, 8, 9]], "2900M168": ["Middleton, adj Walter Howes Crescent", [8, 17]], "2900M1614": ["Fair Green, opp Brookwell Springs", [8]], "2900M1619": ["Fair Green, opp The Gate", [8]], "2900M161": ["Middleton, opp Church", [8]], "2900M1617": ["North Runcton, adj New Road", [8]], "2900R204": ["North Runcton, opp Rectory Lane", [8]], "2900W3418": ["West Winch, opp Coronation Avenue", [8]], "2900W3415": ["West Winch, opp Oak Avenue", [8, 9]], "2900W3416": ["West Winch, adj Fir Tree Drive", [8, 9]], "2900W345": ["West Winch, adj Hall Lane", [8, 9]], "2900W3417": ["West Winch, opp Back Lane", [8]], "2900W347": ["West Winch, opp Hall Lane", [9]], "2900W344": ["West Winch, opp Fir Tree Drive", [9]], "2900W346": ["West Winch, adj Oak Avenue", [9]], "2900W471": ["Wormegay Road (adj)", [9]], "2900S217": ["Shouldham Thorpe, opp Woodlands", [9]], "2900S206": ["Shouldham, opp Kings Arms", [9]], "2900M0115": ["Marham, adj Mandalay House", [9]], "2900M0112": ["Marham, opp Pine Avenue", [9]], "2900M0113": ["Marham, adj Ladywood Close", [9]], "2900M016": ["Marham, opp Main Gates", [9]], "2900M0118": ["Marham, opp Woodview Road", [9]], "2900M017": ["Marham, opp Post Office", [9]], "2900M0117": ["Marham, opp Davamor", [9]], "2900M019": ["Marham, adj Hillside", [9]], "2900M014": ["Marham, adj Church", [9]], "2900S207": ["Shouldham, adj Kings Arms", [9]], "2900S216": ["Shouldham Thorpe, adj Woodlands", [9]], "2900W473": ["Wormegay Road (opp)", [9]], "2900K13143": ["King’s Lynn Transport Interchange (Stand G)", [10, 11]], "2900K13124": ["Fairstead, adj Corbyn Shaw Road", [10]], "2900K1382": ["Fairstead, adj Montgomery Way", [10, 11]], "2900K14016": ["Fairstead Anthony Nolan Road (o/s 125)", [10]], "2900K14015": ["Fairstead Anthony Nolan Road (o/s 201)", [10]], "2900K14012": ["Fairstead, opp Wilson Crescent", [10]], "2900K14014": ["Fairstead Fred Ackland Drive (o/s 156)", [10]], "2900K14013": ["Fairstead, opp Seaman Drive", [10]], "2900K1401": ["Fairstead, adj Brockley Green", [10, 11]], "2900K13123": ["Fairstead, adj Fernlea Road", [10, 11]], "2900K13122": ["Fairstead, adj Postmill", [10, 11]], "2900K13121": ["Fairstead, opp William Booth Road", [10, 11]], "2900K13125": ["Fairstead, adj Glaven", [10, 11]], "2900K1403": ["Fairstead, opp Mulberry Road", [10, 11]], "2900K13126": ["Fairstead, opp Keswick Road", [10, 11]], "2900K13127": ["Fairstead, adj Winston Churchill Drive", [10, 11]], "2900K1344": ["Fairstead, adj Gayton Road", [10]], "2900K1402": ["Fairstead, adj William Booth Rd", [11]], "2900K1400": ["Fairstead, opp Caxton Court", [11]], "2900W469": ["South Wootton, adj Swan", [12]], "2900W4633": ["South Wootton, adj Meadow Road", [12]], "2900W468": ["South Wootton, adj Spinney Close", [12]], "2900W453": ["North Wootton, adj Keble Close", [12]], "2900W456": ["North Wootton, opp Alban Road", [12]], "2900W458": ["North Wootton, adj Village Hall", [12]], "2900W455": ["South Wootton, adj Fountaine Grove", [12]], "2900W4616": ["South Wootton, opp Castleacre Close", [12]], "2900W4617": ["South Wootton, opp Bacton Close", [12]], "2900W467": ["South Wootton, opp Orb & Spectre", [12]], "2900K13100": ["King’s Lynn, opp Empire Avenue", [12]], "2900K1398": ["King’s Lynn, opp Mill Lane", [12]], "2900K1395": ["King’s Lynn, opp Marsh Lane", [12]], "2900K1393": ["King’s Lynn, opp Beulah Street", [12]], "2900K1391": ["King’s Lynn, adj Rosebery Avenue", [12]], "2900K1389": ["King’s Lynn, adj Lavender Road", [12]], "2900K12011": ["King’s Lynn, adj Sainsburys", [13]], "2900K13168": ["King’s Lynn, adj Paxman Road", [13]], "2900K1349": ["King’s Lynn, opp Scania Way", [13]], "2900K1330": ["King’s Lynn, adj College of West Anglia", [14]], "2900K1360": ["King’s Lynn, adj Princes Way", [14]], "2900K13102": ["King’s Lynn, opp Mount Street", [14]], "2900K13103": ["King’s Lynn, adj Extons Road", [14]], "2900K13106": ["King’s Lynn, opp Thomas Street", [14]], "2900K13108": ["South Lynn, opp Baptist Church", [14]], "2900K1354": ["South Lynn, opp St Michael's School", [14]], "2900K13167": ["South Lynn, opp Beloe Crescent", [14]], "2900K13146": ["Saddlebow, opp Maple Road", [14]], "2900K13171": ["Saddlebow, opp Low Road", [14]], "2900W289": ["Saddlebow, opp The Olde Bull", [14]], "2900W1010": ["Wiggenhall St Germans, adj St Peters Road", [14]], "2900W288": ["Wiggenhall St Germans, adj Crown and Anchor", [14]], "2900W284": ["Wiggenhall St Germans, opp Turrell Close", [14]], "2900W281": ["Wiggenhall St Germans, adj Lewis Drive", [14]], "2900W287": ["Wiggenhall St Mary the Virgin, opp Church Road", [14]], "2900T224": ["Tilney cum Islington, opp Bus Shelter", [14]], "2900T100": ["Tilney All Saints, adj Spice Chase", [14]], "2900T223": ["Tilney St Lawrence, opp Bus Shelter", [14]], "2900T225": ["Tilney St Lawrence, adj Westfields", [14]], "2900T064": ["Terrington St John, opp Kismet", [14]], "2900W305": ["Walpole Highway, adj Post Office", [14]], "2900W303": ["Walpole Highway, opp School Road", [14, 15]], "2900W301": ["Walpole Highway, adj Primary School", [14]], "2900W0913": ["Walton Highway The Highwayman (W-bound)", [14]], "2900W097": ["West Walton, opp Marshland High School", [14]], "2900W0911": ["West Walton, opp King of Hearts", [14, 20]], "0500FWISH057": ["Wisbech, opp Windsor Drive", [14, 20]], "0500FWISH055": ["Wisbech, opp Ollard Avenue", [14, 20]], "0500FWISH024": ["Wisbech, opp Waterlees Road", [14, 20]], "0500FWISH053": ["Wisbech, opp Kooreman Avenue", [14, 20]], "0500FWISH018": ["Wisbech, opp Clarkson Court", [14, 20]], "0500FWISH030": ["Wisbech Park Avenue (near)", [14, 20]], "0500FWISH002": ["Wisbech Horse Fair Bus Station (Bay 4)", [14, 15]], "2900U0219": ["Upwell, opp Sixteen Foot Bank", [14, 20]], "0500FWISH003": ["Wisbech, opp Park Avenue", [14, 15, 20]], "0500FWISH007": ["Wisbech Clarkson Court (near)", [14, 15, 20]], "0500FWISH052": ["Wisbech Kooreman Avenue (near)", [14, 15, 20]], "0500FWISH054": ["Wisbech Waterlees Road (NE-bound)", [14, 20]], "0500FWISH060": ["Wisbech Ollard Avenue (near)", [14, 20]], "0500FWISH056": ["Wisbech Windsor Drive (near)", [14, 20]], "2900W0910": ["West Walton, adj King of Hearts", [14, 20]], "2900W095": ["West Walton, adj Marshland High School", [14]], "2900W092": ["West Walton, opp Trafford Estate", [14]], "2900W0912": ["Walton Highway, adj The Highwayman", [14]], "2900W306": ["Walpole Highway, opp Post Office", [14, 15]], "2900T060": ["Terrington St John, adj Newcombe Close", [14, 15]], "2900T226": ["Tilney St Lawrence, opp Westfields", [14]], "2900T227": ["Tilney St Lawrence, opp Spice Chase", [14]], "2900T222": ["Tilney cum Islington, adj Bus Shelter", [14]], "2900W2810": ["Wiggenhall St Mary the Virgin, adj Church Road", [14]], "2900W282": ["Wiggenhall St Germans, adj Edinburgh Place", [14]], "2900W1011": ["Wiggenhall St Germans, adj Turrell Close", [14]], "2900W283": ["Wiggenhall St Germans, opp Crown and Anchor", [14]], "2900W285": ["Wiggenhall St Germans, opp St Peters Road", [14]], "2900W286": ["Saddlebow, adj The Olde Bull", [14]], "2900K13145": ["Saddlebow, adj Willow Road", [14]], "2900K13110": ["Saddlebow, adj Maple Road", [14]], "2900K13109": ["South Lynn, adj Beloe Crescent", [14, 15]], "2900K1329": ["South Lynn, adj St Michael's School", [14, 15]], "2900K13107": ["South Lynn, adj Baptist Church", [14, 15]], "2900U0218": ["Upwell, adj Sixteen Foot Bank", [15, 20]], "2900U0226": ["Upwell, opp Baptist Road", [15, 20]], "2900U0221": ["Upwell, opp School", [15, 20]], "2900U0214": ["Upwell, opp New Bridge Road", [15, 20]], "2900U021": ["Upwell, adj Church Bridge", [15, 20]], "2900O0417": ["Outwell, adj Pius Drove", [15, 20]], "2900O041": ["Outwell, adj The Crown", [15, 20]], "2900O0414": ["Outwell, opp Bloom & Wake garage", [15, 20]], "2900O0419": ["Outwell, opp Strawberry House", [15, 20]], "2900E099": ["Emneth, opp Hollycroft Road", [15, 20]], "2900E0919": ["Emneth, opp Fendyke Road", [15, 20]], "2900E0917": ["Emneth, opp Hollycroft Close", [15, 20]], "2900E091": ["Emneth, adj bus shelter", [15, 20]], "2900E0911": ["Emneth, opp church", [15, 20]], "2900E0914": ["Emneth, adj Thatchwood Avenue", [15, 20]], "2900E0912": ["Emneth, adj Tram Station Lane", [15, 20]], "2900E0922": ["Emneth, opp Elmfield Drive", [15, 20]], "2900E0924": ["Elm, opp B & Q", [15, 20]], "2900W091": ["Walton Highway, nr The Highwayman", [15]], "2900T211": ["Tilney High End, adj School Road", [15]], "2900T2111": ["Tilney All Saints, opp Layby", [15]], "2900K1346": ["King’s Lynn, adj Springwood High School", [15, 17]], "2900B144": ["Bawsey, opp Crematorium", [16, 17]], "2900B141": ["Bawsey, adj Caravan Site", [16, 17]], "2900B1411": ["Bawsey, opp Country Park", [16, 17]], "2900B146": ["Bawsey, adj Chilver House Lane", [16, 17]], "2900L0613": ["Leziate, opp Bus Shelter", [16, 17]], "2900L068": ["Ashwicken, adj Leziate Drove", [16]], "2900L066": ["Ashwicken, opp Church Lane", [16]], "2900L0611": ["Ashwicken, adj Well Hall Lane", [16]], "2900G0410": ["Gayton, opp Winch Road", [16]], "2900G046": ["Gayton, adj Orchard Road", [16]], "2900G047": ["Gayton, adj Crown", [16]], "2900M066": ["Great Massingham, opp Church", [16]], "2900M0611": ["Great Massingham, opp Village Hall", [16]], "2900M0610": ["Great Massingham, opp Fire Station", [16]], "2900M071": ["Little Massingham, adj Church Lane", [16]], "2900H0911": ["Harpley, opp Millers Lane", [16]], "2900H095": ["Harpley, opp Rose & Crown", [16]], "2900G0411": ["Gayton, adj Lime Grove", [16]], "2900G0415": ["Gayton, adj Well Hall Lane", [16]], "2900G1212": ["Grimston, opp St Botolph's Church", [16]], "2900G1211": ["Grimston, opp Bell Road", [16]], "2900G129": ["Grimston, opp Clock", [16]], "2900G126": ["Grimston, opp Chapel", [16]], "2900G1219": ["Grimston, opp Congham Hall", [16]], "2900R175": ["Roydon, opp Three Horseshoes", [16]], "2900R171": ["Roydon, opp Station Road", [16]], "2900G1217": ["Pott Row, adj Chequers Road", [16]], "2900G1222": ["Pott Row, adj Back Lane", [16]], "2900G136": ["Pott Row, adj Vong Lane", [16]], "2900G1218": ["Pott Row Vong Lane (o/s 1b)", [16]], "2900G127": ["Grimston, opp Church Close", [16]], "2900H281": ["Hillington, adj Flitcham Road", [16]], "2900H093": ["Harpley, adj Shipgate Road", [16]], "2900R191": ["West Rudham, adj Dukes Head PH", [16]], "2900R189": ["East Rudham, adj Groveside", [16]], "2900R188": ["East Rudham, opp Green", [16]], "2900R183": ["East Rudham, opp Eye Lane", [16]], "2900T034": ["Tattersett Crossroads (NE-bound)", [16]], "2900S114": ["Sculthorpe, adj Turn", [16]], "2900F0115": ["Fakenham, adj Fisher Road", [16]], "2900F0110": ["Fakenham, adj High School", [16]], "2900F0133": ["Fakenham, adj Silverlands Close", [16]], "2900F0116": ["Fakenham, opp St Peters Road", [16]], "2900F0153": ["Fakenham, adj Car Park", [16]], "2900S113": ["Sculthorpe Turn (os)", [16]], "2900T0314": ["Tattersett Crossroads (SW-bound)", [16]], "2900R182": ["East Rudham, adj Eye Lane", [16]], "2900R185": ["East Rudham, adj Green", [16]], "2900R1810": ["East Rudham, opp Groveside", [16]], "2900R195": ["West Rudham, opp Dukes Head PH", [16]], "2900H100": ["Harpley, adj Nethergate Road", [16]], "2900H283": ["Hillington, opp Flitcham Road", [16]], "2900H091": ["Harpley, adj Rose & Crown", [16]], "2900H0910": ["Harpley, adj Millers Lane", [16]], "2900M072": ["Little Massingham, opp Church Lane", [16]], "2900M069": ["Great Massingham, adj Fire Station", [16]], "2900M0612": ["Great Massingham, adj Village Hall", [16]], "2900M065": ["Great Massingham, adj Church", [16]], "2900G1213": ["Grimston, adj St Botolph's Church", [16]], "2900G0414": ["Gayton, opp Well Hall Lane", [16]], "2900G0412": ["Gayton, opp Lime Grove", [16]], "2900G045": ["Gayton, opp Crown", [16]], "2900G042": ["Gayton, opp Orchard Road", [16]], "2900G049": ["Gayton, adj Winch Road", [16]], "2900L0610": ["Ashwicken, opp Well Hall Lane", [16]], "2900L065": ["Ashwicken, adj Church Lane", [16]], "2900L069": ["Ashwicken, opp Leziate Drove", [16]], "2900L0612": ["Leziate, adj Bus Shelter", [16, 17]], "2900B145": ["Bawsey, opp Chilver House Lane", [16, 17]], "2900B1412": ["Bawsey, adj Country Park", [16, 17]], "2900B142": ["Bawsey, opp Caravan Site", [16, 17]], "2900B143": ["Bawsey, adj Crematorium", [16, 17]], "2900L06110": ["Leziate, adj Council Houses", [17]], "2900L061": ["Leziate, adj Village Hall", [17]], "2900L06100": ["Leziate, adj Holt House Lane", [17]], "2900L067": ["Leziate, opp Village Hall", [17]], "2900L0652": ["Ashwicken, opp Primary School", [17]], "2900L0653": ["Ashwicken, adj Glosthorpe Manor", [17]], "2900W340": ["East Winch, adj Town Close", [17]], "2900M1613": ["Middleton, opp Walter Howes Crescent", [17]], "2900W335": ["East Winch, opp Church", [17]], "2900L0654": ["Ashwicken, opp Glosthorpe Manor", [17]], "2900L0651": ["Ashwicken, adj Primary School", [17]], "2900K13112": ["South Lynn, opp Jolly Farmers", [18, 19]], "2900K1356": ["South Lynn, adj Hillen Road", [18, 19]], "2900K13113": ["West Lynn, opp Industrial Estate", [18, 19]], "2900C189": ["West Lynn, adj Clenchwarton Road", [18, 19]], "2900C187": ["Clenchwarton, opp Millennium Way", [18, 19]], "2900C1811": ["Clenchwarton, opp Ferry Road", [18, 19]], "2900C181": ["Clenchwarton, opp school", [18, 19]], "2900C1812": ["Clenchwarton, adj Black Horse Road", [18, 19]], "2900C1813": ["Clenchwarton, opp The Partridge", [18, 19]], "2900C1815": ["Clenchwarton, opp Post Box", [18]], "2900C184": ["Clenchwarton, adj Elm House", [18]], "2900T212": ["Tilney All Saints, adj Glebe Estate", [18]], "2900T2114": ["Tilney All Saints, adj Church Lane", [18]], "2900T2112": ["Tilney All Saints, opp School", [18]], "2900T214": ["Shepherd’s Gate, adj Post Box", [18]], "2900T0518": ["Hay Green, opp Post Box", [18]], "2900W029": ["Walpole Cross Keys, opp Station Road", [18]], "2900W0343": ["Walpole St Andrew, adj Wendals Close", [18]], "2900W0316": ["Walpole St Andrew, opp Springfield Road", [18]], "2900W0314": ["Walpole St Peter, opp Holt Court", [18]], "2900W0325": ["Walpole St Peter, adj Church Road", [18]], "2900W0322": ["Walpole St Peter, adj Lion Store", [18]], "2900W031": ["Walpole St Andrew, opp Wisbech Road", [18]], "2900W0324": ["Walpole St Andrew, opp Chalk Road", [18]], "2900W0267": ["Walpole Cross Keys, adj Station Road", [18]], "2900T052": ["Hay Green, adj Post Box", [18]], "2900T2110": ["Shepherd’s Gate, opp Post Box", [18]], "2900T2113": ["Tilney All Saints, adj School", [18]], "2900T2115": ["Tilney All Saints, opp Church Lane", [18]], "2900T219": ["Tilney All Saints, opp Glebe Estate", [18]], "2900C183": ["Clenchwarton, opp Elm House", [18]], "2900C1814": ["Clenchwarton, adj Post Box", [18]], "2900C185": ["Clenchwarton, adj The Partridge", [18, 19]], "2900C186": ["Clenchwarton, opp Black Horse Road", [18, 19]], "2900C188": ["Clenchwarton, adj school", [18, 19]], "2900C1810": ["Clenchwarton, adj Ferry Road", [18, 19]], "2900C1820": ["Clenchwarton, adj Millennium Way", [18, 19]], "2900C190": ["West Lynn, opp Clenchwarton Road", [18, 19]], "2900K13114": ["West Lynn, adj Industrial Estate", [18, 19]], "2900K1355": ["South Lynn, opp Hillen Road", [18, 19]], "2900K13111": ["South Lynn, adj Jolly Farmers", [18, 19]], "2900K0010": ["King’s Lynn, adj Stonegate Street", [18, 19]], "2900K1010": ["King’s Lynn, adj Hillington Square", [19]], "2900T0532": ["Terrington St Clement, opp Marsh Road", [19]], "2900T0534": ["Terrington St Clement, opp Bus Shelter", [19]], "2900T0529": ["Terrington St Clement, adj Oxford Place", [19]], "2900T0522": ["Terrington St Clement, opp Rhoon Road", [19]], "2900T0527": ["Terrington St Clement, adj Alma Chase", [19]], "2900T0526": ["Terrington St Clement, opp Tower Farm", [19]], "2900T0541": ["Terrington St Clement, o/s High School", [19]], "2900T0525": ["Terrington St Clement, adj Tower Farm", [19]], "2900T0528": ["Terrington St Clement, opp Alma Chase", [19]], "2900T0516": ["Terrington St Clement, adj Rhoon Road", [19]], "2900T0530": ["Terrington St Clement, opp Oxford Place", [19]], "2900T0535": ["Terrington St Clement, adj Bus Shelter", [19]], "2900T0531": ["Terrington St Clement, adj Marsh Road", [19]], "2900W098": ["West Walton, nr Marshland High School", [20]], "0500FWISH035": ["Wisbech Horse Fair Bus Station (Bay 5)", [20]], "0500FWISH059": ["Wisbech, opp Onyx Court", [20]], "2900E0925": ["Emneth, adj B & Q", [20]], "2900E0923": ["Emneth, adj Elmfield Drive", [20]], "2900E096": ["Emneth, opp Tram Station Lane", [20]], "2900E0915": ["Emneth, opp Thatchwood Avenue", [20]], "2900E095": ["Emneth, adj church", [20]], "2900E098": ["Emneth, opp bus shelter", [20]], "2900E0916": ["Emneth, adj Hollycroft Close", [20]], "2900E0918": ["Emneth, adj Fendyke Road", [20]], "2900E092": ["Emneth, adj Hollycroft Road", [20]], "2900O0420": ["Outwell, adj Strawberry House", [20]], "2900O0413": ["Outwell, adj Bloom & Wake garage", [20]], "2900O0428": ["Outwell, adj Beaupre Avenue", [20]], "2900O0424": ["Outwell, opp Isle Road", [20]], "2900O0412": ["Outwell, opp The Crown", [20]], "2900O0418": ["Outwell, opp Pius Drove", [20]], "2900U028": ["Upwell, opp Church Bridge", [20]], "2900U0281": ["Upwell, adj Townley Close", [20]], "2900U022": ["Upwell, adj Listers Road", [20]], "2900U0233": ["Upwell, adj Post Box", [20]], "2900U0244": ["Upwell, opp No.145", [20]], "2900U0215": ["Upwell, adj New Bridge Road", [20]], "2900U0220": ["Upwell, adj School", [20]], "2900U0225": ["Upwell, adj Baptist Road", [20]], "2900U0246": ["Upwell, adj Baptist Road", [20]], "2900U0245": ["Upwell, adj No.133", [20]], "2900U029": ["Three Holes, opp Croft Road", [20]], "2900U0222": ["Three Holes, adj Village Hall", [20]], "2900U0217": ["Three Holes, adj Mudds Drove", [20]], "2900U0210": ["Lotts Bridge, opp Post Box", [20]], "2900N088": ["Nordelph, opp Thorpe Terrace", [20]], "2900N083": ["Nordelph, adj Coronation Avenue", [20]], "2900N081": ["Nordelph, adj Chequers", [20]], "2900D182": ["Salter’s Lode, adj Kemps Close", [20]], "2900D184": ["Downham Market, adj Bus Shelter", [20]], "2900D1712": ["Downham Market, adj station forecourt", [20]], "2900D1749": ["Downham Market, opp Railway Station", [20]], "2900D183": ["Downham Market, opp Bus Shelter", [20]], "2900D181": ["Salter’s Lode, opp Kemps Close", [20]], "2900N082": ["Nordelph, opp Chequers", [20]], "2900N084": ["Nordelph, opp Coronation Avenue", [20]], "2900N087": ["Nordelph, adj Thorpe Terrace", [20]], "2900U024": ["Lotts Bridge, adj PO Box", [20]], "2900U0216": ["Three Holes, opp Mudds Drove", [20]], "2900U0223": ["Three Holes, opp Village Hall", [20]], "2900U023": ["Three Holes, adj Croft Road", [20]], "2900O0423": ["Outwell, adj Methodist Church", [20]], "2900O0427": ["Outwell, opp Beaupre Avenue", [20]], "2900S422": ["Stanhoe, adj Old Post Office", [21, 22]], "2900H369": ["Holkham, adj Peterstone Cottages", [21, 22]], "2900H370": ["Holkham, opp Model Farm", [21, 22]], "2900W5724": ["Wells-next-the-Sea, opp Hospital", [21, 22]], "2900S424": ["Stanhoe, opp Old Post Office", [21, 22]], "2900H10": ["Heacham, adj Ringstead Road", [22]]}
 const main=document.querySelector('main')
-function start(){close6();active7("home");nearby7=null;byId("dashboard7").hidden=false;loadStop7();clearView();document.body.classList.remove("tracking");queryBox.value="";matches.innerHTML="";main.hidden=true;landing.hidden=false;window.scrollTo(0,0)}
+function start(){if(!localLynx){location.href=location.pathname;return}close6();active7("home");nearby7=null;byId("dashboard7").hidden=false;loadStop7();clearView();document.body.classList.remove("tracking");queryBox.value="";matches.innerHTML="";main.hidden=true;landing.hidden=false;window.scrollTo(0,0)}
 function routeMap(i){if(i<0)return openMap(home);openMap();active7('routes');pick(i)}
 function seeBus(i){if(main.hidden)openMap(buses);focusBus(i)}
 function routeCard(i){
@@ -883,10 +1044,10 @@ function busCard(r,select=false){
 let i=rows.indexOf(r)
 return '<div class=row><button class=badge style="background:#cc203b" onclick="'+(select?'follow':'seeBus')+'('+i+')">'+esc(r.line)+'</button><button class=route onclick="'+(select?'follow':'seeBus')+'('+i+')">'+esc(r.dest||r.desc)+rareTag(r)+'<small>'+esc(r.vehicle)+(r.block?' · Block '+esc(r.block):'')+' · '+stamp(r.time)+'</small></button><button class=screenBtn onclick="follow('+i+')">'+(select?'Select':'Next Stop')+'</button></div>'
 }
-function front(){
+function front(){if(!localLynx){optionsList.innerHTML=rows.map(r=>busCard(r,true)).join('')||'<div class=note>'+state+'</div>';return}
 byId('routeHeader').innerHTML=(saved.length?'Your routes':'Popular routes')+'<button onclick="go7(\'routes\')">All routes →</button>'
 popular.innerHTML=[...new Set([...saved,4,5,6,14])].slice(0,4).map(routeCard).join('')
-running.innerHTML=rows.slice(0,3).map(r=>busCard(r)).join('')||'<div class=note>'+state+'<small>Live positions refresh automatically.</small><button class=back onclick="fleetPage()">View Lynx fleet →</button></div>'
+running.innerHTML=rows.slice(0,3).map(r=>busCard(r)).join('')||'<div class=note>'+state+'<small>Live positions refresh automatically.</small><button class=back onclick="fleetPage()">Browse fleets →</button></div>'
 running.innerHTML+='<footer>'+(rows.length?'<span><span class=liveDot></span>'+rows.length+' reporting</span>':'Bus Times')+'<button onclick="refresh()">Refresh ↻</button></footer>'
 optionsList.innerHTML=rows.map(r=>busCard(r,true)).join('')||'<div class=note>'+state+'</div>'
 searchFront()
@@ -1037,16 +1198,17 @@ board.innerHTML='<h3>'+label+'</h3><h1>'+esc(times[k].name)+'</h1>'+times.slice(
 if(audioOn&&spoken!==String(k)){spoken=String(k);let u=new SpeechSynthesisUtterance(label+', '+times[k].name.replace(/\bopp\b/g,'opposite').replace(/\badj\b/g,'adjacent to'));u.lang='en-GB';speechSynthesis.speak(u)}
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!display.hidden&&!document.fullscreenElement)leave()})
-const fleetSnapshot=[{"fleet":"2","reg":"AE12 JWJ","livery":"Lynx","model":"Mercedes-Benz Citaro O530","features":"","vehicle":"2 - AE12 JWJ","slug":"lynx-2-ae12jwj"},{"fleet":"4","reg":"FX12 MUB","livery":"Lynx · the loop","model":"Mercedes-Benz Citaro O530","features":"","vehicle":"4 - FX12 MUB","slug":"lynx-4-fx12mub"},{"fleet":"7","reg":"AF63 XKU","livery":"Lynx · all the threes 33","model":"Mercedes-Benz Citaro O530","features":"","vehicle":"7 - AF63 XKU","slug":"lynx-7-af63xku"},{"fleet":"8","reg":"AF63 XKM","livery":"Lynx · all the threes 33","model":"Mercedes-Benz Citaro O530","features":"","vehicle":"8 - AF63 XKM","slug":"lynx-8-af63xkm"},{"fleet":"12","reg":"YJ07 VSL","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"12 - YJ07 VSL","slug":"lynx-12-yj07vsl"},{"fleet":"13","reg":"YJ07 VSM","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"13 - YJ07 VSM","slug":"lynx-13-yj07vsm"},{"fleet":"15","reg":"FD54 JYA","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"15 - FD54 JYA","slug":"lynx-15-fd54jya"},{"fleet":"21","reg":"YJ60 KAA","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"21 - YJ60 KAA","slug":"lynx-21-yj60kaa"},{"fleet":"22","reg":"YJ60 KAE","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"22 - YJ60 KAE","slug":"lynx-22-yj60kae"},{"fleet":"23","reg":"YJ60 KAK","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"23 - YJ60 KAK","slug":"lynx-23-yj60kak"},{"fleet":"24","reg":"YJ60 KAO","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"24 - YJ60 KAO","slug":"lynx-24-yj60kao"},{"fleet":"25","reg":"YJ60 KAU","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"25 - YJ60 KAU","slug":"lynx-25-yj60kau"},{"fleet":"26","reg":"YJ60 KAX","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"26 - YJ60 KAX","slug":"lynx-26-yj60kax"},{"fleet":"27","reg":"YJ60 KBF","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"27 - YJ60 KBF","slug":"lynx-27-yj60kbf"},{"fleet":"28","reg":"T28 KLN","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"28 - T28 KLN","slug":"lynx-28-t28kln"},{"fleet":"29","reg":"T29 KLN","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"29 - T29 KLN","slug":"lynx-29-t29kln"},{"fleet":"31","reg":"YY24 EKZ","livery":"Lynx · 34/35/36","model":"ADL Enviro200 MMC","features":"USB-A","vehicle":"31 - YY24 EKZ","slug":"lynx-31-yy24ekz"},{"fleet":"32","reg":"YY24 ELC","livery":"Lynx · 34/35/36","model":"ADL Enviro200 MMC","features":"USB-A","vehicle":"32 - YY24 ELC","slug":"lynx-32-yy24elc"},{"fleet":"33","reg":"YY24 ELH","livery":"Lynx · 34/35/36","model":"ADL Enviro200 MMC","features":"USB-A","vehicle":"33 - YY24 ELH","slug":"lynx-33-yy24elh"},{"fleet":"34","reg":"YY24 ELJ","livery":"Lynx · 34/35/36","model":"ADL Enviro200 MMC","features":"USB-A","vehicle":"34 - YY24 ELJ","slug":"lynx-34-yy24elj"},{"fleet":"35","reg":"YX75 LCL","livery":"Lynx · 34/35/36","model":"ADL Enviro200 MMC","features":"USB-A","vehicle":"35 - YX75 LCL","slug":"lynx-35-yx75lcl"},{"fleet":"36","reg":"YX75 KVF","livery":"Lynx · Fairstead 42","model":"ADL Enviro200 MMC","features":"USB-A","vehicle":"36 - YX75 KVF","slug":"lynx-36-yx75kvf"},{"fleet":"37","reg":"YX75 KVG","livery":"Lynx · Fairstead 42","model":"ADL Enviro200 MMC","features":"USB-A","vehicle":"37 - YX75 KVG","slug":"lynx-37-yx75kvg"},{"fleet":"38","reg":"YX76 KNG","livery":"Lynx","model":"ADL Enviro200 MMC","features":"USB-A","vehicle":"38 - YX76 KNG","slug":"lynx-38-yx76kng"},{"fleet":"52","reg":"LJ53 BFU","livery":"Reading Buses old","model":"VDL/DAF DB250 Wright Pulsar Gemini","features":"","vehicle":"52 - LJ53 BFU","slug":"lynx-52-lj53bfu"},{"fleet":"53","reg":"LJ53 BGU","livery":"Reading Buses old","model":"VDL/DAF DB250 Wright Pulsar Gemini","features":"","vehicle":"53 - LJ53 BGU","slug":"lynx-53-lj53bgu"},{"fleet":"56","reg":"LJ04 LDL","livery":"Reading Buses old","model":"VDL/DAF DB250 Wright Pulsar Gemini","features":"","vehicle":"56 - LJ04 LDL","slug":"lynx-56-lj04ldl"},{"fleet":"61","reg":"SK21 FNG","livery":"Lynx · Coastliner","model":"ADL Enviro400 MMC","features":"USB-A","vehicle":"61 - SK21 FNG","slug":"lynx-61-sk21fng"},{"fleet":"62","reg":"SK21 FNH","livery":"Lynx · Coastliner","model":"ADL Enviro400 MMC","features":"USB-A","vehicle":"62 - SK21 FNH","slug":"lynx-62-sk21fnh"},{"fleet":"63","reg":"YX22 OLN","livery":"Lynx · Coastliner","model":"ADL Enviro400 MMC","features":"USB-A","vehicle":"63 - YX22 OLN","slug":"lynx-63-yx22oln"},{"fleet":"64","reg":"YX72 OLO","livery":"Lynx · Coastliner","model":"ADL Enviro400 MMC","features":"USB-A","vehicle":"64 - YX72 OLO","slug":"lynx-64-yx72olo"},{"fleet":"65","reg":"YX72 OLP","livery":"Lynx · Coastliner","model":"ADL Enviro400 MMC","features":"USB-A","vehicle":"65 - YX72 OLP","slug":"lynx-65-yx72olp"},{"fleet":"66","reg":"YX23 OSE","livery":"Lynx · Coastliner","model":"ADL Enviro400 MMC","features":"USB-A","vehicle":"66 - YX23 OSE","slug":"lynx-66-yx23ose"},{"fleet":"67","reg":"YX73 PHJ","livery":"Lynx · 34/35/36","model":"ADL Enviro400 MMC","features":"USB-A","vehicle":"67 - YX73 PHJ","slug":"lynx-67-yx73phj"},{"fleet":"68","reg":"YX76 KLM","livery":"Lynx","model":"ADL Enviro400 MMC","features":"USB-A","vehicle":"68 - YX76 KLM","slug":"lynx-68-yx76klm"},{"fleet":"69","reg":"YX76 KLO","livery":"Lynx · Coastliner","model":"ADL Enviro400 MMC","features":"USB-A","vehicle":"69 - YX76 KLO","slug":"lynx-69-yx76klo"},{"fleet":"81","reg":"DU61 FVY","livery":"Lynx","model":"ADL Enviro400","features":"","vehicle":"81 - DU61 FVY","slug":"lynx-81-du61fvy"},{"fleet":"82","reg":"DU62 FHK","livery":"Lynx","model":"ADL Enviro400","features":"","vehicle":"82 - DU62 FHK","slug":"lynx-82-du62fhk"}]
-let fleetList=fleetSnapshot, fleetChecked=0, fleetPending=false, fleetStatus='BusTimes list · 22 Dec 2026'
+const fleetSnapshot=!localLynx?[]:[{"fleet":"2","reg":"AE12 JWJ","livery":"Lynx","model":"Mercedes-Benz Citaro O530","features":"","vehicle":"2 - AE12 JWJ","slug":"lynx-2-ae12jwj"},{"fleet":"4","reg":"FX12 MUB","livery":"Lynx · the loop","model":"Mercedes-Benz Citaro O530","features":"","vehicle":"4 - FX12 MUB","slug":"lynx-4-fx12mub"},{"fleet":"7","reg":"AF63 XKU","livery":"Lynx · all the threes 33","model":"Mercedes-Benz Citaro O530","features":"","vehicle":"7 - AF63 XKU","slug":"lynx-7-af63xku"},{"fleet":"8","reg":"AF63 XKM","livery":"Lynx · all the threes 33","model":"Mercedes-Benz Citaro O530","features":"","vehicle":"8 - AF63 XKM","slug":"lynx-8-af63xkm"},{"fleet":"12","reg":"YJ07 VSL","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"12 - YJ07 VSL","slug":"lynx-12-yj07vsl"},{"fleet":"13","reg":"YJ07 VSM","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"13 - YJ07 VSM","slug":"lynx-13-yj07vsm"},{"fleet":"15","reg":"FD54 JYA","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"15 - FD54 JYA","slug":"lynx-15-fd54jya"},{"fleet":"21","reg":"YJ60 KAA","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"21 - YJ60 KAA","slug":"lynx-21-yj60kaa"},{"fleet":"22","reg":"YJ60 KAE","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"22 - YJ60 KAE","slug":"lynx-22-yj60kae"},{"fleet":"23","reg":"YJ60 KAK","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"23 - YJ60 KAK","slug":"lynx-23-yj60kak"},{"fleet":"24","reg":"YJ60 KAO","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"24 - YJ60 KAO","slug":"lynx-24-yj60kao"},{"fleet":"25","reg":"YJ60 KAU","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"25 - YJ60 KAU","slug":"lynx-25-yj60kau"},{"fleet":"26","reg":"YJ60 KAX","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"26 - YJ60 KAX","slug":"lynx-26-yj60kax"},{"fleet":"27","reg":"YJ60 KBF","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"27 - YJ60 KBF","slug":"lynx-27-yj60kbf"},{"fleet":"28","reg":"T28 KLN","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"28 - T28 KLN","slug":"lynx-28-t28kln"},{"fleet":"29","reg":"T29 KLN","livery":"Lynx","model":"Optare Tempo","features":"","vehicle":"29 - T29 KLN","slug":"lynx-29-t29kln"},{"fleet":"31","reg":"YY24 EKZ","livery":"Lynx · 34/35/36","model":"ADL Enviro200 MMC","features":"USB-A","vehicle":"31 - YY24 EKZ","slug":"lynx-31-yy24ekz"},{"fleet":"32","reg":"YY24 ELC","livery":"Lynx · 34/35/36","model":"ADL Enviro200 MMC","features":"USB-A","vehicle":"32 - YY24 ELC","slug":"lynx-32-yy24elc"},{"fleet":"33","reg":"YY24 ELH","livery":"Lynx · 34/35/36","model":"ADL Enviro200 MMC","features":"USB-A","vehicle":"33 - YY24 ELH","slug":"lynx-33-yy24elh"},{"fleet":"34","reg":"YY24 ELJ","livery":"Lynx · 34/35/36","model":"ADL Enviro200 MMC","features":"USB-A","vehicle":"34 - YY24 ELJ","slug":"lynx-34-yy24elj"},{"fleet":"35","reg":"YX75 LCL","livery":"Lynx · 34/35/36","model":"ADL Enviro200 MMC","features":"USB-A","vehicle":"35 - YX75 LCL","slug":"lynx-35-yx75lcl"},{"fleet":"36","reg":"YX75 KVF","livery":"Lynx · Fairstead 42","model":"ADL Enviro200 MMC","features":"USB-A","vehicle":"36 - YX75 KVF","slug":"lynx-36-yx75kvf"},{"fleet":"37","reg":"YX75 KVG","livery":"Lynx · Fairstead 42","model":"ADL Enviro200 MMC","features":"USB-A","vehicle":"37 - YX75 KVG","slug":"lynx-37-yx75kvg"},{"fleet":"38","reg":"YX76 KNG","livery":"Lynx","model":"ADL Enviro200 MMC","features":"USB-A","vehicle":"38 - YX76 KNG","slug":"lynx-38-yx76kng"},{"fleet":"52","reg":"LJ53 BFU","livery":"Reading Buses old","model":"VDL/DAF DB250 Wright Pulsar Gemini","features":"","vehicle":"52 - LJ53 BFU","slug":"lynx-52-lj53bfu"},{"fleet":"53","reg":"LJ53 BGU","livery":"Reading Buses old","model":"VDL/DAF DB250 Wright Pulsar Gemini","features":"","vehicle":"53 - LJ53 BGU","slug":"lynx-53-lj53bgu"},{"fleet":"56","reg":"LJ04 LDL","livery":"Reading Buses old","model":"VDL/DAF DB250 Wright Pulsar Gemini","features":"","vehicle":"56 - LJ04 LDL","slug":"lynx-56-lj04ldl"},{"fleet":"61","reg":"SK21 FNG","livery":"Lynx · Coastliner","model":"ADL Enviro400 MMC","features":"USB-A","vehicle":"61 - SK21 FNG","slug":"lynx-61-sk21fng"},{"fleet":"62","reg":"SK21 FNH","livery":"Lynx · Coastliner","model":"ADL Enviro400 MMC","features":"USB-A","vehicle":"62 - SK21 FNH","slug":"lynx-62-sk21fnh"},{"fleet":"63","reg":"YX22 OLN","livery":"Lynx · Coastliner","model":"ADL Enviro400 MMC","features":"USB-A","vehicle":"63 - YX22 OLN","slug":"lynx-63-yx22oln"},{"fleet":"64","reg":"YX72 OLO","livery":"Lynx · Coastliner","model":"ADL Enviro400 MMC","features":"USB-A","vehicle":"64 - YX72 OLO","slug":"lynx-64-yx72olo"},{"fleet":"65","reg":"YX72 OLP","livery":"Lynx · Coastliner","model":"ADL Enviro400 MMC","features":"USB-A","vehicle":"65 - YX72 OLP","slug":"lynx-65-yx72olp"},{"fleet":"66","reg":"YX23 OSE","livery":"Lynx · Coastliner","model":"ADL Enviro400 MMC","features":"USB-A","vehicle":"66 - YX23 OSE","slug":"lynx-66-yx23ose"},{"fleet":"67","reg":"YX73 PHJ","livery":"Lynx · 34/35/36","model":"ADL Enviro400 MMC","features":"USB-A","vehicle":"67 - YX73 PHJ","slug":"lynx-67-yx73phj"},{"fleet":"68","reg":"YX76 KLM","livery":"Lynx","model":"ADL Enviro400 MMC","features":"USB-A","vehicle":"68 - YX76 KLM","slug":"lynx-68-yx76klm"},{"fleet":"69","reg":"YX76 KLO","livery":"Lynx · Coastliner","model":"ADL Enviro400 MMC","features":"USB-A","vehicle":"69 - YX76 KLO","slug":"lynx-69-yx76klo"},{"fleet":"81","reg":"DU61 FVY","livery":"Lynx","model":"ADL Enviro400","features":"","vehicle":"81 - DU61 FVY","slug":"lynx-81-du61fvy"},{"fleet":"82","reg":"DU62 FHK","livery":"Lynx","model":"ADL Enviro400","features":"","vehicle":"82 - DU62 FHK","slug":"lynx-82-du62fhk"}]
+let fleetList=fleetSnapshot, fleetChecked=0, fleetPending=false, fleetStatus=localLynx?'BusTimes list · 22 Dec 2026':'Checking fleet…'
 const fleetStamp=t=>new Date(t).toLocaleString('en-GB',{timeZone:'Europe/London',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
 try{
- const c=JSON.parse(localStorage.getItem('lynx.fleet.2'))
- if(c?.items?.length&&c.items.every(v=>/^lynx-[a-z0-9-]+$/.test(v.slug)&&typeof v.vehicle==='string')&&c.time>=Date.UTC(2026,11,22)){
+ const c=JSON.parse(localStorage.getItem(storePrefix+'.fleet.2'))
+ if(c?.items?.length&&c.items.every(v=>/^[a-z0-9_-]+$/.test(v.slug)&&typeof v.vehicle==='string')&&c.time>=Date.UTC(2026,11,22)){
  fleetList=c.items;fleetChecked=c.time;fleetStatus='Saved list · '+fleetStamp(c.time)
  }
 }catch{}
 async function updateFleet(force=false){
+ if(nationwide)return
  if(fleetPending||(!force&&Date.now()-fleetChecked<900000))return
  fleetPending=true
  if(byId('fleetStatus'))byId('fleetStatus').textContent='Checking BusTimes…'
@@ -1060,15 +1222,15 @@ async function updateFleet(force=false){
  })
  fleetChecked=Date.now()
  fleetStatus='BusTimes · checked '+fleetStamp(fleetChecked)
- try{localStorage.setItem('lynx.fleet.2',JSON.stringify({time:fleetChecked,items:fleetList}))}catch{}
- }catch{fleetStatus='Update unavailable · '+(fleetChecked?'saved '+fleetStamp(fleetChecked):'list from 22 Dec 2026')}
+ try{localStorage.setItem(storePrefix+'.fleet.2',JSON.stringify({time:fleetChecked,items:fleetList}))}catch{}
+ }catch{fleetStatus='Update unavailable · '+(fleetChecked?'saved '+fleetStamp(fleetChecked):localLynx?'list from 22 Dec 2026':'no fleet received')}
  finally{fleetPending=false}
- if(byId('fleetGrid'))fleetRows6()
+ if(byId('fleetGrid')){fleetRows6();archive.querySelector('h1').textContent=opName()+' Fleet'}
  if(!landing.hidden)searchFront()
 }
 
 
-const watchDay=86400000,watchKey='lynx.operations.v1'
+const watchDay=86400000,watchKey=storePrefix+'.operations.v1'
 function readWatch(){
  try{const v=JSON.parse(localStorage.getItem(watchKey));if(v&&Array.isArray(v.events)&&v.buses)return v}catch{}
  return {events:[],buses:{}}
@@ -1110,8 +1272,9 @@ function routeCode(line){
  return /^(?=.*\d)[A-Z0-9]{1,8}$/.test(code)&&!['0','00','000'].includes(code)?code:''
 }
 function learnTrip(slug,date,id,line){
+ if(nationwide)return
  const route=routeCode(line)
- if(!/^lynx-[\w-]+$/.test(slug)||!route||!/^\d+$/.test(String(id))||!/^\d{4}-\d\d-\d\d$/.test(date))return
+ if(!/^[\w-]+$/.test(slug)||!route||!/^\d+$/.test(String(id))||!/^\d{4}-\d\d-\d\d$/.test(date))return
  const bus=watch.buses[slug]??={trips:{}}
  bus.trips[id]={date,route}
 }
@@ -1132,7 +1295,7 @@ function updateWatch(now=Date.now()){
   learnTrip(r.slug,r.date,r.journey,r.line)
   const stats=rareStats(r,today)
   r.rare=stats?.rare?stats:null
-  if(!r.rare||now-r.time>300000||!/^lynx-[\w-]+$/.test(r.slug))continue
+  if(nationwide||!r.rare||now-r.time>300000||!/^[\w-]+$/.test(r.slug))continue
   const name=fleetList.find(v=>v.slug===r.slug)?.vehicle||r.vehicle||r.slug
   logWatch({kind:'Rare working',key:[today,r.slug,r.line].join('/'),at:now,name,slug:r.slug,date:today,line:r.line,journey:r.journey,note:'Route '+r.line+(r.dest?' to '+r.dest:'')+' · '+stats.count+' of '+stats.total+' earlier trips'})
  }
@@ -1150,22 +1313,22 @@ function renderWatch(){
  const events=watch.events.filter(x=>x.at>Date.now()-watchDay)
  const rare=events.filter(x=>x.kind==='Rare working')
  const list=(items,empty)=>items.length?'<div class="watchList">'+items.map(x=>{
-  const path=x.kind!=='Removed'&&/^lynx-[\w-]+$/.test(x.slug)?'#vehicle/'+x.slug+'/'+(x.line&&/^\d{4}-\d\d-\d\d$/.test(x.date)?x.date:londonDate())+(x.line&&/^\d+$/.test(x.journey)?'/'+x.journey:''):''
+  const path=x.kind!=='Removed'&&/^[\w-]+$/.test(x.slug)?'#vehicle/'+x.slug+'/'+(x.line&&/^\d{4}-\d\d-\d\d$/.test(x.date)?x.date:londonDate())+(x.line&&/^\d+$/.test(x.journey)?'/'+x.journey:''):''
   const label='<strong>'+esc(x.name)+'</strong>'
   return '<div class="watchRow"><b>'+esc(x.kind)+'</b><div>'+(path?'<a href="'+esc(path)+'">'+label+'</a>':label)+'<small>'+esc(x.note)+'</small></div><time>'+esc(fleetStamp(x.at))+'</time></div>'
  }).join('')+'</div>':'<small>'+empty+'</small>'
  const ready=rows.filter(r=>rareStats(r,londonDate())).length
- box.innerHTML='<div class="watchCard"><h2>Fleet changes · 24h</h2>'+list(events.filter(x=>!x.line),'No fleet changes detected on this browser yet.')+'<a target="_blank" rel="noopener" href="https://bustimes.org/vehicles/edits?operator=LYNX&amp;status=approved">BusTimes edit history ↗</a></div><div class="watchCard"><h2>Rare workings · 24h</h2>'+list(rare,'No rare workings detected yet.')+'<small>'+ready+' of '+rows.length+' reporting buses have enough history. Rare means under 5% of observed trips in the previous 28 days, with 20+ trips across 3+ days.</small></div>'
+ box.innerHTML='<div class="watchCard"><h2>Fleet changes · 24h</h2>'+list(events.filter(x=>!x.line),'No fleet changes detected on this browser yet.')+'<a target="_blank" rel="noopener" href="https://bustimes.org/vehicles/edits?operator='+noc+'&amp;status=approved">BusTimes edit history ↗</a></div><div class="watchCard"><h2>Rare workings · 24h</h2>'+list(rare,'No rare workings detected yet.')+'<small>'+ready+' of '+rows.length+' reporting buses have enough history. Rare means under 5% of observed trips in the previous 28 days, with 20+ trips across 3+ days.</small></div>'
 }
 function watchRoute(i){
  const lines=i===16?['48','49','49A']:[number(i)]
- const hits=watch.events.filter(x=>/^lynx-[\w-]+$/.test(x.slug)&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&x.line&&lines.includes(String(x.line))&&x.at>Date.now()-watchDay)
+ const hits=watch.events.filter(x=>/^[\w-]+$/.test(x.slug)&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&x.line&&lines.includes(String(x.line))&&x.at>Date.now()-watchDay)
  return hits.length?'<div class=boxy><b>Rare workings · 24h</b>'+hits.map(x=>'<button class=back onclick="vehiclePage({slug:\''+x.slug+'\'},\''+x.date+'\')">'+esc(x.name)+' · '+esc(x.line)+' · '+esc(fleetStamp(x.at))+'</button>').join('')+'</div>':''
 }
 async function learnFleet(){
- if(document.hidden||busy||!rows.length)return
+ if(nationwide||document.hidden||busy||!rows.length)return
  const now=Date.now()
- const bus=rows.slice().sort((x,y)=>(watch.buses[x.slug]?.tried||0)-(watch.buses[y.slug]?.tried||0)).find(r=>/^lynx-[\w-]+$/.test(r.slug)&&routeCode(r.line)&&!rareStats(r,londonDate())&&now-(watch.buses[r.slug]?.tried||0)>300000)
+ const bus=rows.slice().sort((x,y)=>(watch.buses[x.slug]?.tried||0)-(watch.buses[y.slug]?.tried||0)).find(r=>/^[\w-]+$/.test(r.slug)&&routeCode(r.line)&&!rareStats(r,londonDate())&&now-(watch.buses[r.slug]?.tried||0)>300000)
  if(!bus)return
  const sample=watch.buses[bus.slug]??={trips:{}}
  sample.tried=now
@@ -1197,19 +1360,19 @@ function hideArchive(){
  dispose6();archive.hidden=true;archive.innerHTML='';main.hidden=false;layout();network();draw()
 }
 function close6(){
- if(location.hash.startsWith('#fleet')||location.hash.startsWith('#vehicle/'))history.replaceState(null,'',location.pathname)
+ if(location.hash.startsWith('#fleet')||location.hash.startsWith('#vehicle/'))history.replaceState(null,'',location.pathname+location.search)
  if(!archive.hidden)hideArchive()
 }
 function navigate6(path){if(location.hash==='#'+path)read6();else location.hash=path}
-function fleetPage(){toggle7(false);navigate6('fleet')}
+function fleetPage(){toggle7(false);if(nationwide)return openCompanies();navigate6('fleet')}
 function vehiclePage(v,d=londonDate(),id=''){
- if(!v?.slug){window.open('https://bustimes.org/operators/lynx/vehicles','_blank','noopener');return}
+ if(!v?.slug){window.open('https://bustimes.org/operators/'+opSlug()+'/vehicles','_blank','noopener');return}
  historyBus=v
  navigate6('vehicle/'+v.slug+'/'+d+(id?'/'+id:''))
 }
 function title6(v){
  let a=v.vehicle.split(/\s+-\s+/)
- return '<div class=unit6><h1>Lynx '+esc(v.fleet||a[0])+'</h1>'+(a[1]?'<span class=plate>'+esc(a[1])+'</span>':'')+'</div><p>'+[v.model,v.livery,v.features].filter(Boolean).map(esc).join(' · ')+'</p>'
+ return '<div class=unit6><h1>'+esc(opName())+' '+esc(v.fleet||a[0])+'</h1>'+(a[1]?'<span class=plate>'+esc(a[1])+'</span>':'')+'</div><p>'+[v.model,v.livery,v.features].filter(Boolean).map(esc).join(' · ')+'</p>'
 }
 function top6(back='',label='Live map'){
  return '<div class=bar6><button onclick="'+(back||'close6();openMap()')+'">‹ '+label+'</button><div><button class=btn6 onclick="read6(true)">Refresh ↻</button></div></div>'
@@ -1220,17 +1383,18 @@ async function get6(url){
  return r.json()
 }
 async function read6(force=false){
- let hash=location.hash.slice(1),parts=hash.match(/^vehicle\/(lynx-[a-z0-9-]{1,70})\/(\d{4}-\d\d-\d\d)(?:\/((?:trip-)?\d+))?$/)
+ let hash=location.hash.slice(1),parts=hash.match(/^vehicle\/([a-z0-9_-]{1,110})\/(\d{4}-\d\d-\d\d)(?:\/((?:trip-)?\d+))?$/)
  if(hash!=='fleet'&&!parts){if(!archive.hidden){hideArchive();active7('map')}return}
  active7('fleet');dispose6();dismissBus();clearView();side.hidden=true;document.body.classList.add('tracking');main.hidden=true;landing.hidden=true;archive.hidden=false;window.scrollTo(0,0)
  let rev=archiveSeq
- archive.innerHTML=top6()+'<div class="panel6 empty6">Loading '+(parts?'vehicle history':'Lynx fleet')+'…</div>'
+ archive.innerHTML=top6()+'<div class="panel6 empty6">Loading '+(parts?'vehicle history' :esc(opName())+' fleet')+'…</div>'
  try{
+ if(!parts&&nationwide){close6();openMap();openCompanies();return}
  if(!parts)updateFleet(force)
  if(rev!==archiveSeq)return
  if(!parts){renderFleet6();return}
  let [,slug,date,id]=parts
- unit6=fleetList.find(v=>v.slug===slug)||(historyBus?.slug===slug?historyBus:{slug,vehicle:slug.replace('lynx-','').replaceAll('-',' - ').toUpperCase()})
+ unit6=fleetList.find(v=>v.slug===slug)||(historyBus?.slug===slug?historyBus:{slug,vehicle:slug.replace(/^[^-]+-/,'').replaceAll('-',' - ').toUpperCase()})
  historyDay=date
  let cacheKey=slug+date,day=dayCache.get(cacheKey)
  if(force||!day||Date.now()-day.checked>45000){
@@ -1240,10 +1404,10 @@ async function read6(force=false){
  if(rev!==archiveSeq)return
  historyRows=day.rows;historyDates=day.dates
  if(id)await detail6(id,rev);else {day6();if(day.stale)archive.insertAdjacentHTML('afterbegin','<p>Showing the last successful update.</p>')}
- }catch(e){if(rev===archiveSeq)archive.innerHTML=top6()+'<div class="panel6 empty6">Couldn’t load these records. <button onclick="read6(true)">Retry</button> · <a href="https://bustimes.org/'+(parts?'vehicles/'+parts[1]+'?date='+parts[2]:'operators/lynx/vehicles')+'" target="_blank">Bus Times ↗</a></div>'}
+ }catch(e){if(rev===archiveSeq)archive.innerHTML=top6()+'<div class="panel6 empty6">Couldn’t load these records. <button onclick="read6(true)">Retry</button> · <a href="https://bustimes.org/'+(parts?'vehicles/'+parts[1]+'?date='+parts[2]:'operators/'+opSlug()+'/vehicles')+'" target="_blank">Bus Times ↗</a></div>'}
 }
 function renderFleet6(){
- archive.innerHTML='<div class=bar6><button onclick="close6();openMap()">‹ Live map</button><button class=btn6 onclick="read6(true)">Refresh ↻</button></div><div class=bar6><div><h1>Lynx Fleet</h1><span id=count6></span><small id=fleetStatus></small></div><input id=find6 type=search placeholder="Fleet number, registration or model" aria-label="Search the Lynx fleet"></div><div id=fleetWatch></div><div class=panel6 id=fleetGrid></div>'
+ archive.innerHTML='<div class=bar6><button onclick="close6();openMap()">‹ Live map</button><button class=btn6 onclick="openCompanies()">Change operator</button><button class=btn6 onclick="read6(true)">Refresh ↻</button></div><div class=bar6><div><h1>'+esc(opName())+' Fleet</h1><span id=count6></span><small id=fleetStatus></small></div><input id=find6 type=search placeholder="Fleet number, registration or model" aria-label="Search the Lynx fleet"></div><div id=fleetWatch></div><div class=panel6 id=fleetGrid></div>'
  renderWatch()
  byId('find6').value=filter6;byId('find6').oninput=e=>{filter6=e.target.value;fleetRows6()};fleetRows6()
 }
@@ -1257,7 +1421,7 @@ function fleetRows6(){
  }).join('')
  byId('count6').textContent=count+(count===1?' vehicle':' vehicles')+' · '+reporting+' reporting now'
  byId('fleetStatus').textContent=fleetPending?'Checking BusTimes…':fleetStatus
- byId('fleetGrid').innerHTML='<div class="ride6 fleet6 labels6"><span>Fleet</span><span>Reg</span><span>Vehicle</span><span>Tracking</span><span>Features</span><span></span></div>'+(entries||'<div class=empty6>No matching vehicles</div>')
+ byId('fleetGrid').innerHTML='<div class="ride6 fleet6 labels6"><span>Fleet</span><span>Reg</span><span>Vehicle</span><span>Tracking</span><span>Features</span><span></span></div>'+(entries||'<div class=empty6>'+(fleetList.length?'No matching vehicles':fleetPending?'Loading fleet…':'No fleet data available. Try Refresh.')+'</div>')
  byId('fleetGrid').onclick=e=>{let el=e.target.closest('[data-vehicle]');if(el&&!e.target.closest('button'))fleetHistory(+el.dataset.vehicle)}
 }
 async function saveFleet6(i){await storeVehicle(i);if(byId('fleetGrid'))fleetRows6()}
@@ -1270,7 +1434,7 @@ function day6(){
  }
  let d=historyDay,dates=[...new Set([d,...historyDates])].sort().reverse(),at=dates.indexOf(d),live=rows.find(v=>v.slug===unit6.slug&&v.date===d)
  const lines=[...new Set(historyRows.map(t=>t.line))],blocks=[...new Set(historyRows.map(t=>t.block).filter(Boolean))]
- archive.innerHTML=top6('fleetPage()','Lynx Fleet list')+title6(unit6)+'<div class=bar6><div><button class=btn6 id=prevDay '+(!dates[at+1]?'disabled':'')+'>‹ Earlier</button><input type=date value="'+d+'" aria-label="Choose date" onchange="if(this.value)vehiclePage(unit6,this.value)"><select id=date6 aria-label="Service date">'+dates.map(x=>'<option value="'+x+'" '+(x===d?'selected':'')+'>'+niceDate(x)+'</option>').join('')+'</select><button class=btn6 id=nextDay '+(!at?'disabled':'')+'>Later ›</button></div><div>'+(live?'<button class="btn6 bright6" onclick="live6()">Track route '+esc(live.line)+'</button>':'')+'<a class=btn6 href="https://bustimes.org/vehicles/'+unit6.slug+'?date='+d+'" target=_blank>Bus Times ↗</a></div></div>'+
+ archive.innerHTML=top6('fleetPage()',esc(opName())+' fleet list')+title6(unit6)+'<div class=bar6><div><button class=btn6 id=prevDay '+(!dates[at+1]?'disabled':'')+'>‹ Earlier</button><input type=date value="'+d+'" aria-label="Choose date" onchange="if(this.value)vehiclePage(unit6,this.value)"><select id=date6 aria-label="Service date">'+dates.map(x=>'<option value="'+x+'" '+(x===d?'selected':'')+'>'+niceDate(x)+'</option>').join('')+'</select><button class=btn6 id=nextDay '+(!at?'disabled':'')+'>Later ›</button></div><div>'+(live?'<button class="btn6 bright6" onclick="live6()">Track route '+esc(live.line)+'</button>':'')+'<a class=btn6 href="https://bustimes.org/vehicles/'+unit6.slug+'?date='+d+'" target=_blank>Bus Times ↗</a></div></div>'+
  '<div class=status6><b>'+historyRows.length+(historyRows.length===1?' journey':' journeys')+'</b><span>Routes '+esc(lines.join(', ')||'—')+'</span><span>Blocks '+esc(blocks.join(', ')||'—')+'</span></div><div class=panel6><div class="bar6 cap6"><h2>Journey history</h2><small>UK local time</small></div><div class="ride6 labels6"><span>Start</span><span>Route</span><span>Destination</span><span>Trip</span><span>Block</span><span></span></div>'+
  (historyRows.map((t,i)=>'<div class=ride6 data-leg="'+i+'"><button class=name6 onclick="leg6('+i+')">'+esc(t.time)+'</button><button class=service6 onclick="leg6('+i+')">'+esc(t.line)+'</button><button class=name6 onclick="leg6('+i+')">'+esc(t.dest||'Journey details')+(live&&String(live.journey)===t.journey?' <span class=good6>● Live</span>':'')+'<small class=compact6><br>Trip '+esc(t.code||'—')+' · Block '+esc(t.block||'—')+'</small></button><span>'+esc(t.code||'—')+'</span><span>'+(t.block?'<button onclick="block6('+i+')">'+esc(t.block)+'</button>':'—')+'</span><button onclick="leg6('+i+')"><span class=wide6>Timings </span>›</button></div>').join('')||'<div class=empty6>No journeys recorded for this date. Choose an earlier service day.</div>')+'</div>'
  byId('date6').onchange=e=>vehiclePage(unit6,e.target.value)
@@ -1278,7 +1442,7 @@ function day6(){
  byId('nextDay').onclick=()=>vehiclePage(unit6,dates[at-1])
  archive.querySelector('.panel6').onclick=e=>{let row=e.target.closest('[data-leg]');if(row&&!e.target.closest('button'))leg6(+row.dataset.leg)}
 }
-function block6(i){close6();openMap();active7('blocks');recordDate=historyDay;loadRecords('block',historyRows[i].block)}
+function block6(i){if(nationwide)return ukOpen(unit6,'fleet');close6();openMap();active7('blocks');recordDate=historyDay;loadRecords('block',historyRows[i].block)}
 function live6(){let j=rows.findIndex(t=>t.slug===unit6.slug);close6();openMap();if(j>=0)focusBus(j)}
 function leg6(i){let t=historyRows[i];if(t?.journey)return vehiclePage(unit6,historyDay,t.journey)
 if(t?.trip)return vehiclePage(unit6,historyDay,'trip-'+t.trip)
@@ -1318,7 +1482,7 @@ async function detail6(id,rev){
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map)
  let trace=points.length?points.map(p=>p.slice(0,2)):stops.flatMap(t=>t.track?.length?t.track:t.point?[t.point]:[])
  let bounds=L.latLngBounds([...trace,...stops.map(t=>t.point).filter(Boolean)])
- if(bounds.isValid())map.fitBounds(bounds,{padding:[28,28],maxZoom:16});else map.setView([52.8,.48],10)
+ if(bounds.isValid())map.fitBounds(bounds,{padding:[28,28],maxZoom:16});else map.setView([54.7,-3],5)
  if(trace.length)L.polyline(trace,{weight:4,color:'#b9a4ff',dashArray:points.length?null:'6 5'}).addTo(map)
  let dots=stops.map((t,i)=>t.point?L.circleMarker(t.point,{radius:4,weight:2,color:'#eee8ff',fillColor:'#583b9c',fillOpacity:1}).addTo(map).bindPopup('<b>'+esc(t.name)+'</b><br>Due '+clock6(t.planned)+' · Recorded '+clock6(t.actual,true)).on('click',()=>highlight(i)):null)
  function highlight(i){archive.querySelector('.chosen6')?.classList.remove('chosen6');byId('timed'+i)?.classList.add('chosen6')}
@@ -1356,6 +1520,7 @@ async function detail6(id,rev){
 window.addEventListener('hashchange',()=>read6())
 
 let firstHash=location.hash
-front();if(firstHash)openMap();else start();if(firstHash){history.replaceState(null,'',firstHash);read6()}syncSaved();setInterval(()=>syncSaved(),60000)
-render();refresh();setInterval(refresh,20000);updateFleet();setInterval(()=>{if(!document.hidden)updateFleet()},900000)
+ukSetup();front();if(firstHash||!localLynx)openMap();else start();if(firstHash){history.replaceState(null,'',firstHash);read6()}syncSaved();setInterval(()=>syncSaved(),60000)
+render();refresh();if(nationwide){ukLoaded=true;if(ukParams.has('near'))locate()}
+setInterval(()=>{if(!document.hidden)refresh()},20000);updateFleet();setInterval(()=>{if(!document.hidden)updateFleet()},900000)
 </script></html>
