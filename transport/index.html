@@ -213,6 +213,50 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #26a
 @media(max-width:950px){#archive .fleet6{grid-template-columns:52px 110px 1fr 95px 150px}}
 @media(max-width:760px){#archive .fleet6{grid-template-columns:40px 86px minmax(0,1fr) 68px;gap:5px}#archive .fleetTools button:last-child{display:none}#archive .fleet6 .photoLink{font-size:12px;padding:10px 5px}#archive .fleet6 .name6{overflow-wrap:anywhere}#archive .fleet6 .plate{max-width:85px;font-size:12px}}
 </style>
+<style>
+#layersBtn{position:absolute;z-index:2;top:82px;left:12px;border-radius:12px;background:#242334;color:white;box-shadow:0 3px 10px #0004;font:600 14px system-ui;padding:11px 14px;border:1px solid #ffffff38}
+#layersBtn span{display:block;font:12px system-ui;color:#d9ceff;max-width:205px;text-align:left}
+#layersDlg{width:min(440px,95vw);max-height:88dvh;overflow:auto;background:white;color:#1d2338;border:none;border-radius:21px;padding:22px;font:15px/1.45 system-ui}
+#layersDlg::backdrop{background:#0b132677}
+#layersDlg h2{font-size:23px;margin:0 0 12px}
+#layersDlg label,#layersDlg select{display:flex;align-items:center;gap:10px;border-radius:11px;padding:11px;border:1px solid #dddce9;color:inherit;background:white;font:600 15px system-ui}
+#layersDlg select{width:100%;margin:7px 0 15px}
+#layersDlg input{width:20px;height:20px;accent-color:#6041bc;margin:0}
+#layersDlg small{display:block;color:#555e79;margin:12px 0;font-size:13px}
+#layersDlg a{color:#5537ae;text-decoration:underline;display:inline-block;margin:4px 10px 4px 0}
+#layersDlg button{padding:11px;color:#322959;background:#eeeafb;border-radius:10px;font-weight:bold}
+#layersDlg #showModes{width:100%;background:#5736bc;color:white;margin-top:13px;font-size:16px}
+#layerStatus{font-size:13px;white-space:pre-line}
+#layersDlg .checks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#map .modeIcon{display:grid;place-items:center;color:white;border:2px solid white;border-radius:50%;font:bold 16px system-ui;box-shadow:0 1px 4px #0006}
+.modeCard{color:#162037;font:14px/1.55 system-ui;min-width:160px}
+.modeCard b,.modeCard small{display:block}
+.modeCard small{color:#4d5773}
+section:has(.leaflet-popup) #layersBtn,main:has(aside:not([hidden])) #layersBtn{display:none}
+@media(max-width:760px){#layersBtn{top:70px;left:8px;padding:8px 10px}}
+</style>
+<dialog id="layersDlg">
+<button style="float:right" onclick="this.closest('dialog').close()" aria-label="Close transport picker">✕</button>
+<h2>UK &amp; Europe</h2>
+<form id="layerForm">
+<div class="checks">
+<label><input type="checkbox" value="bus" checked> Buses</label>
+<label><input type="checkbox" value="tram"> Trams</label>
+<label><input type="checkbox" value="rail"> Trains</label>
+<label><input type="checkbox" value="air"> Aircraft</label>
+</div>
+<select id="regionPick" aria-label="Map area"></select>
+<small id="regionHelp"></small>
+<div id="layerStatus" role="status"></div>
+<button id="showModes">Show on map</button>
+</form>
+<small>More networks · opens a separate map</small>
+<a target="_blank" rel="noopener" href="https://traksy.uk/livemap/">Britain rail ↗</a>
+<a target="_blank" rel="noopener" href="https://www.transportforireland.ie/plan-a-journey/live-departures/">Ireland ↗</a>
+<a target="_blank" rel="noopener" href="https://treinposities.nl/">Dutch trains ↗</a>
+<a target="_blank" rel="noopener" href="https://maps.trafiklab.se/">Sweden ↗</a>
+<a target="_blank" rel="noopener" href="https://globe.adsb.lol/">Flight map ↗</a>
+</dialog>
 <dialog id=companiesDialog aria-labelledby=opHeading>
 <div class=ukTop><h2 id=opHeading>UK operators</h2><button onclick="this.closest('dialog').close()" aria-label="Close operators">×</button></div>
 <div class=ukTop><a href="?op=UK">UK map</a><button onclick="location.href='?op=UK&near=1'">Near me</button></div>
@@ -276,7 +320,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #26a
 <dialog id=chooser><h2>Next Stop Screen<button onclick="chooser.close()">Close ×</button></h2>Choose your bus by route, destination and vehicle.<div id=optionsList></div><button class=link onclick="follow('demo')">Try a route 34 preview →</button></dialog>
 <div id=display hidden><div class=dhead><b id=num></b><span id=dest></span><button onclick="full()">Full screen</button><button onclick="leave()">Exit ×</button></div><div id=board aria-live=polite></div><div class=dbottom><div id=report></div><button id=voice onclick="speakToggle()">Voice off</button><time id=clock></time></div></div>
 <main hidden><aside><article><div class=sideTitle><span>UK buses</span><button aria-label="Close panel" onclick="collapse()">×</button></div><label><i data-i=search></i><input type=search placeholder="Search routes or towns" aria-label="Search routes or towns"></label><div class=tabs><button id=buses>Buses</button><button id=home>Routes</button><button id=blockTab>Blocks</button><button id=fav>Saved</button></div></article><div id=results></div><footer>Tracking by Bus Times<a href="https://bustimes.org/operators/lynx/map" target=_blank>Open Lynx map ↗</a></footer></aside>
-<section><div id=map></div><div id=info aria-live=polite>Checking Bus Times…</div><div class=tools><button onclick="collapse()" title="Hide panel" aria-label="Hide panel">⤢</button><button onclick="chart?.zoomIn()" aria-label="Zoom in">+</button><button onclick="chart?.zoomOut()" aria-label="Zoom out">−</button><button onclick="reset();if(nationwide)ukOverview()" title="Show network"><i data-i=map></i></button><button onclick="locate()" title="My location"><i data-i=loc></i></button><button onclick="this.closest('section').classList.toggle('light')" title="Light or dark map">◐</button><button onclick="refresh()" title="Refresh">↻</button></div><div id=mapActions><button onclick="panel(buses)"><i data-i=bus></i>Live buses</button><button onclick="panel(home)">Routes</button><button onclick="panel(fav)">Saved</button></div><div id=detail hidden></div></section></main>
+<section><div id=map></div><button id="layersBtn" hidden>◈ Transport <span>UK &amp; Europe</span></button><div id=info aria-live=polite>Checking Bus Times…</div><div class=tools><button onclick="collapse()" title="Hide panel" aria-label="Hide panel">⤢</button><button onclick="chart?.zoomIn()" aria-label="Zoom in">+</button><button onclick="chart?.zoomOut()" aria-label="Zoom out">−</button><button onclick="reset();if(nationwide)ukOverview()" title="Show network"><i data-i=map></i></button><button onclick="locate()" title="My location"><i data-i=loc></i></button><button onclick="this.closest('section').classList.toggle('light')" title="Light or dark map">◐</button><button onclick="refresh()" title="Refresh">↻</button></div><div id=mapActions><button onclick="panel(buses)"><i data-i=bus></i>Live buses</button><button onclick="panel(home)">Routes</button><button onclick="panel(fav)">Saved</button></div><div id=detail hidden></div></section></main>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script>
 
 const nationalExtent='xmin=-8.9&xmax=2.1&ymin=49.8&ymax=61'
@@ -1106,6 +1150,7 @@ if(!chart||!chart.getZoom()||main.hidden||dotZooming)return
 markers.clearLayers()
 visibleDots=[]
 if(busCanvas)busCanvas.hidden=true
+info.hidden=!ukBusesVisible();if(info.hidden)return
 const bounds=chart.getBounds().pad(.1)
 const shown=[];for(const r of list)if(r.point[0]>=bounds.getSouth()&&r.point[0]<=bounds.getNorth()&&r.point[1]>=bounds.getWest()&&r.point[1]<=bounds.getEast())shown.push(r)
 if(chart.getZoom()<12||shown.length>(lowPower?35:100))drawDots(shown)
@@ -1204,7 +1249,7 @@ if(uid)byId('removeEntry').onclick=()=>{if(confirm('Delete this manual trip?'))c
 }
 async function refresh(){
 if(busy)return
-if(nationwide&&(!chart||main.hidden))return
+if(nationwide&&(!chart||main.hidden||!ukBusesVisible()))return
 ukLast=ukArea()
 busy=true;info.textContent=ukLast===nationalExtent?'Loading UK buses…':'Updating…'
 try{
@@ -1721,6 +1766,155 @@ async function detail6(id,rev){
  }
 }
 window.addEventListener('hashchange',()=>read6())
+
+let ukBusesVisible=()=>true
+function setupModes(){
+ if(!nationwide||!chart)return
+ const btn=byId('layersBtn'),dlg=byId('layersDlg'),form=byId('layerForm'),pick=byId('regionPick'),boxes=[...form.querySelectorAll('input')]
+ const areas=[
+ ['Current view',0,0,0,'Choose layers or jump to a network below.'],
+ ['United Kingdom',54,-3,5,'UK buses · Bus Times. For trains and trams choose London.','bus'],
+ ['London · rail',51.514,-.115,11,'Elizabeth line and DLR station arrivals · TfL','rail'],
+ ['Croydon · trams',51.373,-.094,13,'London Trams stop arrivals · TfL','tram'],
+ ['Berlin · Germany',52.52,13.41,13,'Buses, trams and rail · VBB estimates via transport.rest','bus tram rail'],
+ ['Bordeaux · France',44.84,-.58,13,'Buses and trams · Bordeaux Métropole','bus tram'],
+ ['Helsinki · Finland',60.23,24.97,10,'Train positions · Fintraffic / Digitraffic (CC BY 4.0)','rail'],
+ ['Heathrow · UK',51.47,-.45,9,'Aircraft around London','air'],
+ ['Dublin · Ireland',53.42,-6.25,9,'Aircraft around Dublin','air'],
+ ['Amsterdam · Netherlands',52.31,4.76,9,'Aircraft around Schiphol','air'],
+ ['Paris · France',49.01,2.55,9,'Aircraft around Paris','air'],
+ ['Frankfurt · Germany',50.04,8.57,9,'Aircraft around Frankfurt','air']]
+ const styles={air:['✈','#2263bc','Aircraft'],bus:['B','#087a61','Bus'],tram:['T','#b43877','Tram'],rail:['R','#663ab0','Train']}
+ let modes=new Set(['bus']),generation=0,controller,timer,active=false
+ const group=L.layerGroup().addTo(chart),cache=new Map()
+ areas.forEach(([name],i)=>pick.add(new Option(name,i)))
+ const help=()=>byId('regionHelp').textContent=areas[pick.value][4]+' · Aircraft within 100 nautical miles of map centre at zoom 7+ (adsb.lol, ODbL).'
+ pick.onchange=()=>{
+  help()
+  if(+pick.value)boxes.forEach(b=>b.checked=areas[pick.value][5].split(' ').includes(b.value))
+ }
+ btn.hidden=false
+ btn.onclick=()=>{
+  pick.value='0';help();boxes.forEach(b=>b.checked=modes.has(b.value));dlg.showModal()
+ }
+ function schedule(){
+  if(!active)return
+  clearTimeout(timer);controller?.abort();generation++
+  timer=setTimeout(load,400)
+ }
+ chart.on('moveend',schedule)
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const chosen=boxes.filter(x=>x.checked).map(x=>x.value)
+  if(!chosen.length){byId('regionHelp').textContent='Choose at least one mode.';return}
+  modes=new Set(chosen);active=true
+  const [,y,x,z]=areas[pick.value]
+  dlg.close();dismissBus();chart.closePopup();group.clearLayers()
+  if(z){if(+pick.value===1)chart.fitBounds([[49.85,-8.25],[60.9,1.9]],{animate:false});else chart.setView([y,x],z,{animate:false})}
+  schedule();draw();if(ukBusesVisible())ukMove()
+ }
+ ukBusesVisible=()=>!active||modes.has('bus')&&chart.getBounds().intersects([[49.7,-9],[61.1,2.3]])
+ function caption(s){
+  btn.innerHTML='◈ Transport <span>'+esc(s)+'</span>'
+ }
+ async function load(){
+  if(document.hidden||main.hidden||!active)return
+  const id=++generation,b=chart.getBounds(),c=chart.getCenter(),z=chart.getZoom()
+  controller=new AbortController()
+  const signal=controller.signal
+  let messages=[],pins=[],tasks=[]
+  const status=byId('layerStatus')
+  const intersects=(y,x,d)=>b.intersects([[y-d,x-d],[y+d,x+d]])
+  caption('Checking…')
+  function add(mode,y,x,title,detail,source){
+   if(!modes.has(mode)||!Number.isFinite(+y)||!Number.isFinite(+x)||!b.contains([+y,+x]))return
+   pins.push({mode,y:+y,x:+x,title,detail,source})
+  }
+  async function json(url,ttl=25000){
+   const old=cache.get(url)
+   if(old&&Date.now()-old.at<ttl)return old.value
+   const res=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(12000)])})
+   if(!res.ok)throw Error('HTTP '+res.status)
+   const value=await res.json()
+   if(cache.size>18)cache.delete(cache.keys().next().value)
+   cache.set(url,{value,at:Date.now()});return value
+  }
+  function run(label,fn){
+   const slot=messages.length;messages.push(label+' · checking')
+   tasks.push((async()=>{
+    try{
+     const render=await fn(),n=pins.length
+     render()
+     messages[slot]=label+' · '+(pins.length-n)+' in view'
+    }catch(e){messages[slot]=label+' · unavailable'+(/^HTTP/.test(e.message)?' ('+e.message+')':'')}
+    if(id===generation)paint()
+   })())
+  }
+  function paint(){
+   if(id!==generation)return
+   status.textContent=messages.join('\n')||'No matching network here. Choose a city.'
+   caption(!messages.length?'Choose a network':messages.some(m=>m.endsWith('checking'))?'Checking…':(pins.length?pins.length+' map markers':messages.some(m=>m.includes('unavailable'))?'Feed unavailable':ukBusesVisible()?'UK buses':'No matches here'))
+   if(chart._popup?.options.className==='transportPopup')return
+   group.clearLayers()
+   for(const p of pins){
+    const [symbol,color,label]=styles[p.mode]
+    const icon=L.divIcon({className:'',iconSize:[26,26],html:'<span class="modeIcon" style="background:'+color+';width:26px;height:26px">'+symbol+'</span>'})
+    const marker=L.marker([p.y,p.x],{icon,title:label+' · '+p.title,zIndexOffset:1800})
+    marker.bindPopup('<div class="modeCard"><b>'+esc(p.title)+'</b>'+esc(p.detail)+'<small>'+esc(p.source)+'</small></div>',{className:'transportPopup',autoPan:false}).addTo(group)
+   }
+  }
+  if(ukBusesVisible())messages.push('UK buses · Bus Times')
+  if(modes.has('air')){
+   if(z<7)messages.push('Aircraft · zoom in to level 7')
+   else run('adsb.lol · ODbL',async()=>{
+    const data=await json('https://api.adsb.lol/v2/lat/'+c.lat.toFixed(1)+'/lon/'+c.lng.toFixed(1)+'/dist/100',45000)
+    return ()=>data.ac.forEach(a=>{
+     if(a.seen_pos>90||Date.now()-Number(data.now)*(data.now<1e12?1000:1)>180000)return
+     add('air',a.lat,a.lon,a.flight?.trim()||a.r||a.hex,[a.r,a.t,a.alt_baro==='ground'?'On ground':Number.isFinite(a.alt_baro)?a.alt_baro+' ft':'',Number.isFinite(a.gs)?Math.round(a.gs)+' kt':''].filter(Boolean).join(' · '),'adsb.lol · ODbL 1.0')
+    })
+   })
+  }
+  if(modes.has('rail')&&b.intersects([[59.7,19],[70,32]]))run('Fintraffic / Digitraffic',async()=>{
+   const f=await json('https://rata.digitraffic.fi/api/v1/train-locations/latest/')
+   return ()=>f.features.forEach(({geometry:g,properties:p})=>{
+    if(Date.now()-Date.parse(p.timestamp)<300000)add('rail',g.coordinates[1],g.coordinates[0],'Train '+p.trainNumber,p.speed+' km/h · '+stamp(Date.parse(p.timestamp)),'Fintraffic / Digitraffic · CC BY 4.0')
+   })
+  })
+  if(z>=8&&intersects(51.51,-.1,.65)){
+   for(const [line,mode] of [['dlr','rail'],['elizabeth','rail'],['tram','tram']]){
+    if(!modes.has(mode))continue
+    run('TfL · '+line,async()=>{
+     const base='https://api.tfl.gov.uk/Line/'+line+'/'
+     const [stations,arrivals]=await Promise.all([json(base+'StopPoints',3600000),json(base+'Arrivals')])
+     return ()=>stations.forEach(s=>{
+      const key=v=>String(v).toLowerCase().replace(/ (dlr|tram|rail|station|stop|\().*/,'')
+      const matches=arrivals.filter(a=>a.naptanId===s.id||key(a.stationName)===key(s.commonName)).filter(a=>Date.parse(a.expectedArrival)>Date.now()).sort((a,b)=>Date.parse(a.expectedArrival)-Date.parse(b.expectedArrival))
+      if(matches.length)add(mode,s.lat,s.lon,s.commonName,matches.slice(0,3).map(a=>a.destinationName+' '+stamp(Date.parse(a.expectedArrival))).join(' · '),'Station predictions · Powered by TfL Open Data')
+     })
+    })
+   }
+  }
+  if(z>=10&&intersects(52.52,13.41,.45)&&[...modes].some(x=>x!=='air'))run('VBB estimates',async()=>{
+   const feed=await json('https://v6.vbb.transport.rest/radar?'+new URLSearchParams({north:b.getNorth(),south:b.getSouth(),west:b.getWest(),east:b.getEast(),results:200,polylines:false,frames:1}))
+   return ()=>(feed.movements||feed).forEach(m=>{
+    const product=m.line?.product
+    if(!product||product==='ferry')return
+    add(product==='bus'?'bus':product==='tram'?'tram':'rail',m.location?.latitude,m.location?.longitude,m.line.name,m.direction||'Berlin','Estimated · VBB via transport.rest')
+   })
+  })
+  if(z>=10&&intersects(44.84,-.58,.35)&&(modes.has('bus')||modes.has('tram')))run('Bordeaux Métropole',async()=>{
+   const f=await json('https://opendata.bordeaux-metropole.fr/api/explore/v2.1/catalog/datasets/sv_vehic_p/exports/geojson')
+   return ()=>f.features.forEach(({geometry:g,properties:p})=>{
+    if(!g||!p.type||!/^BUS|^TRAM/i.test(p.type)||Date.now()-Date.parse(p.mdate)>300000)return
+    add(/^TRAM/i.test(p.type)?'tram':'bus',g.coordinates[1],g.coordinates[0],p.type+' '+(p.numero||p.ident||p.gid),p.destination||'Bordeaux','Bordeaux Métropole · Open Data')
+   })
+  })
+  await Promise.all(tasks);paint()
+ }
+ setInterval(()=>{if(active&&!document.hidden&&!main.hidden)schedule()},60000)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()})
+}
+setupModes()
 
 let firstHash=location.hash
 ukSetup();front();if(firstHash||!localLynx)openMap();else start();if(firstHash){history.replaceState(null,'',firstHash);read6()}syncSaved();setInterval(()=>syncSaved(),60000)
