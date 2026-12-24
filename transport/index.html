@@ -214,6 +214,8 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #26a
 @media(max-width:760px){#archive .fleet6{grid-template-columns:40px 86px minmax(0,1fr) 68px;gap:5px}#archive .fleetTools button:last-child{display:none}#archive .fleet6 .photoLink{font-size:12px;padding:10px 5px}#archive .fleet6 .name6{overflow-wrap:anywhere}#archive .fleet6 .plate{max-width:85px;font-size:12px}}
 </style>
 <style>
+#flightOut{position:absolute;top:148px;left:12px;z-index:2;background:#fff;color:#302465;border-radius:11px;padding:12px;box-shadow:0 3px 14px #0003;font:bold 14px system-ui}
+#flightOut[hidden]{display:none}
 #layersBtn{position:absolute;z-index:2;top:82px;left:12px;border-radius:12px;background:#242334;color:white;box-shadow:0 3px 10px #0004;font:600 14px system-ui;padding:11px 14px;border:1px solid #ffffff38}
 #layersBtn span{display:block;font:12px system-ui;color:#d9ceff;max-width:205px;text-align:left}
 #layersDlg{width:min(440px,95vw);max-height:88dvh;overflow:auto;background:white;color:#1d2338;border:none;border-radius:21px;padding:22px;font:15px/1.45 system-ui}
@@ -1771,8 +1773,12 @@ let ukBusesVisible=()=>true
 function setupModes(){
  if(!nationwide||!chart)return
  const btn=byId('layersBtn'),dlg=byId('layersDlg'),form=byId('layerForm'),pick=byId('regionPick'),boxes=[...form.querySelectorAll('input')]
+ const flight=document.createElement('a')
+ flight.id='flightOut';flight.hidden=true;flight.target='_blank';flight.rel='noopener'
+ flight.textContent='Open flight map here ↗'
+ btn.after(flight)
  const areas=[
- ['Current view',0,0,0,'Choose layers or jump to a network below.'],
+ ['Current view',0,0,0,'B = bus, T = tram, R = train. London markers show stations. Berlin positions are estimates. Choose a city to see available modes.'],
  ['United Kingdom',54,-3,5,'UK buses · Bus Times. For trains and trams choose London.','bus'],
  ['London · rail',51.514,-.115,11,'Elizabeth line and DLR station arrivals · TfL','rail'],
  ['Croydon · trams',51.373,-.094,13,'London Trams stops and service status · TfL','tram'],
@@ -1809,9 +1815,15 @@ function setupModes(){
   if(!chosen.length){byId('regionHelp').textContent='Choose at least one mode.';return}
   modes=new Set(chosen);active=true
   const [,y,x,z]=areas[pick.value]
+  const url=new URL(location.href)
+  url.searchParams.delete('city');url.searchParams.delete('near')
+  if(z)url.searchParams.set('network',pick.value)
+  else url.searchParams.delete('network')
+  url.searchParams.set('layers',chosen.join(','))
+  history.replaceState(history.state,'',url)
   dlg.close();dismissBus();chart.closePopup();group.clearLayers()
   if(z){if(+pick.value===1)chart.fitBounds([[49.85,-8.25],[60.9,1.9]],{animate:false});else chart.setView([y,x],z,{animate:false})}
-  schedule();draw();if(ukBusesVisible())ukMove()
+  flight.hidden=true;caption('Checking…');schedule();draw();if(ukBusesVisible())ukMove()
  }
  ukBusesVisible=()=>!active||modes.has('bus')&&chart.getBounds().intersects([[49.7,-9],[61.1,2.3]])
  function caption(s){
@@ -1827,7 +1839,7 @@ function setupModes(){
   const intersects=(y,x,d)=>b.intersects([[y-d,x-d],[y+d,x+d]])
   caption('Checking…')
   function add(mode,y,x,title,detail,source){
-   if(!modes.has(mode)||!Number.isFinite(+y)||!Number.isFinite(+x)||!b.contains([+y,+x]))return
+   if(y==null||x==null||!modes.has(mode)||!Number.isFinite(+y)||!Number.isFinite(+x)||!b.contains([+y,+x]))return
    pins.push({mode,y:+y,x:+x,title,detail,source})
   }
   async function json(url,ttl=25000){
@@ -1852,6 +1864,8 @@ function setupModes(){
   }
   function paint(){
    if(id!==generation)return
+   flight.href='https://globe.adsb.lol/?lat='+c.lat.toFixed(3)+'&lon='+c.lng.toFixed(3)+'&zoom='+Math.max(5,Math.round(z))
+   flight.hidden=!modes.has('air')||pins.some(p=>p.mode==='air')||messages.some(x=>x.startsWith('Aircraft')&&x.endsWith('checking'))
    status.textContent=messages.join('\n')||'No matching network here. Choose a city.'
    caption(!messages.length?'Choose a network':messages.some(m=>m.endsWith('checking'))?'Checking…':(pins.length?pins.length+' map markers':messages.some(m=>m.includes('unavailable'))?'Feed unavailable':ukBusesVisible()?'UK buses':'No matches here'))
    if(document.querySelector('#map .transportPopup'))return
@@ -1860,6 +1874,7 @@ function setupModes(){
     const [symbol,color,label]=styles[p.mode]
     const icon=L.divIcon({className:'',iconSize:[26,26],html:'<span class="modeIcon" style="background:'+color+';width:26px;height:26px">'+symbol+'</span>'})
     const marker=L.marker([p.y,p.x],{icon,title:label+' · '+p.title,zIndexOffset:1800})
+    marker.on('add',()=>marker.getElement()?.setAttribute('aria-label',label+' · '+p.title))
     marker.bindPopup('<div class="modeCard"><b>'+esc(p.title)+'</b>'+esc(p.detail)+'<small>'+esc(p.source)+'</small></div>',{className:'transportPopup',autoPan:false}).addTo(group)
    }
   }
@@ -1875,7 +1890,7 @@ function setupModes(){
      source='adsb.fi · Open Data'
      data=await json('https://opendata.adsb.fi/api/v3/lat/'+lat+'/lon/'+lon+'/dist/100',45000)
     }
-    return ()=>(data.ac||data.aircraft).forEach(a=>{
+    return ()=>(data.ac||data.aircraft||data).forEach(a=>{
      if(a.seen_pos>90||Date.now()-Number(data.now)*(data.now<1e12?1000:1)>180000)return
      add('air',a.lat,a.lon,a.flight?.trim()||a.r||a.hex,[a.r,a.t,a.alt_baro==='ground'?'On ground':Number.isFinite(a.alt_baro)?a.alt_baro+' ft':'',Number.isFinite(a.gs)?Math.round(a.gs)+' kt':''].filter(Boolean).join(' · '),source)
     })
@@ -1890,13 +1905,17 @@ function setupModes(){
   })
   if(z>=8&&intersects(51.51,-.1,.65)){
    for(const [line,mode] of [['dlr','rail'],['elizabeth','rail'],['tram','tram']]){
-    if(!modes.has(mode))continue
+    if(y==null||x==null||!modes.has(mode))continue
     run('TfL · '+line,async()=>{
      const base='https://api.tfl.gov.uk/Line/'+line+'/'
      const [stations,arrivals,statuses]=await Promise.all([json(base+'StopPoints',3600000),json(base+'Arrivals'),line==='tram'?json(base+'Status').catch(()=>[]):[]])
      const service=statuses[0]?.lineStatuses?.map(x=>x.statusSeverityDescription).join(' · ')
+     const seen=new Set()
      return ()=>stations.forEach(s=>{
-      const key=v=>String(v).toLowerCase().replace(/ (dlr|tram|rail|station|stop|\().*/,'')
+      const name=s.commonName.replace(/ (Platform|Stop) [A-Z0-9]+$/i,'')
+      if(seen.has(name))return
+      seen.add(name)
+      const key=v=>String(v).toLowerCase().replace(/ (dlr station|tram stop|rail station|station|stop|\().*/,'')
       const matches=arrivals.filter(a=>a.naptanId===s.id||key(a.stationName)===key(s.commonName)).filter(a=>Date.parse(a.expectedArrival)>Date.now()).sort((a,b)=>Date.parse(a.expectedArrival)-Date.parse(b.expectedArrival))
       if(!matches.length&&line==='tram')add(mode,s.lat,s.lon,s.commonName,service||'No arrival prediction','Tram stop · Line status · Powered by TfL Open Data')
       if(matches.length)add(mode,s.lat,s.lon,s.commonName,matches.slice(0,3).map(a=>a.destinationName+' '+stamp(Date.parse(a.expectedArrival))).join(' · '),'Station predictions · Powered by TfL Open Data')
@@ -1921,6 +1940,15 @@ function setupModes(){
    })
   })
   await Promise.all(tasks);paint()
+ }
+ const preset=ukParams.get('network')
+ if(preset&&areas[+preset]&&Number(preset)>0){
+  setTimeout(()=>{
+   pick.value=String(+preset);pick.onchange()
+   const list=ukParams.get('layers')?.split(',')
+   if(list)boxes.forEach(b=>b.checked=list.includes(b.value))
+   form.requestSubmit()
+  },0)
  }
  setInterval(()=>{if(active&&!document.hidden&&!main.hidden)schedule()},60000)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()})
